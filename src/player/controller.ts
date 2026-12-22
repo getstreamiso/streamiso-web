@@ -1,5 +1,5 @@
 // The player page's logic, apart from how it looks: it polls the player's status, sends the commands,
-// talks to the stream page in the iframe (player/www/index.html), and decides when the controls show.
+// talks to the stream page in the iframe (streamiso-player's www/index.html), and decides when the controls show.
 // The view (Player.tsx) draws its state and calls its methods.
 
 import type { PlayerInfo, PlayerStatus, Track, TrackChoice } from "../shared/types";
