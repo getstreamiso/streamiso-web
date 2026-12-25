@@ -72,6 +72,7 @@ export function detailsText(id: string, run: TaskRun): string {
     case "scan": return t("task.found.scan", { discs: n("discs"), dvds: n("dvds") }) + (n("unreadable") ? " · " + t("task.found.unreadable", { n: n("unreadable") }) : "");
     case "metadata": return t("task.found.metadata", { refreshed: n("refreshed"), found: n("found"), photos: n("photos") }) + (n("failed") ? " · " + t("task.found.failed", { n: n("failed") }) : "");
     case "thumbs": return t("task.found.thumbs", { n: n("made") });
+    case "avatars": return t("task.found.avatars", { n: n("avatars"), titles: n("titles") }) + (n("failed") ? " · " + t("task.found.failed", { n: n("failed") }) : "");
     case "cleanup": return t("task.found.cleanup", { n: n("files"), size: bytes(n("bytes")) });
     case "backup": return String(d.file || "");
     case "optimize": return t("task.found.optimize", { size: bytes(n("bytes")) });

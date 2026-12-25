@@ -4,6 +4,7 @@ import type { Ref } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { t } from "../shared/i18n";
 import type { IconName } from "../shared/icons";
+import { UserAvatar } from "../shared/Avatar";
 import { Icon } from "../shared/icons";
 import type { Me } from "../shared/session";
 
@@ -95,7 +96,7 @@ export function Header(p: Props) {
         aria-label={t("header.user", { name: p.me.name })}
         onClick={(e) => p.onUser(e.currentTarget as HTMLElement)}
       >
-        <span class="avatar" aria-hidden="true">{p.me.name.charAt(0).toUpperCase()}</span>
+        <UserAvatar name={p.me.name} avatar={p.me.avatar} />
       </button>
     </header>
   );

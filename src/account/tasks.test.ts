@@ -20,6 +20,8 @@ describe("the scheduled tasks' texts", () => {
     expect(detailsText("cleanup", run({ files: 3, bytes: 2048 }))).toBe("3 arquivos apagados (2 KB)");
     expect(detailsText("updates", run({ latest: "0.8.0", current: "0.7.0", newer: true }))).toBe("A versão 0.8.0 está disponível");
     expect(detailsText("updates", run({ latest: "0.7.0", current: "0.7.0", newer: false }))).toBe("Atualizado (0.7.0)");
+    expect(detailsText("avatars", run({ titles: 3, avatars: 12, failed: 1 }))).toBe("12 avatares de 3 títulos · 1 falharam");
+    expect(detailsText("avatars", run({ skipped: "no_titles" }))).toBe("Pulada: nenhum filme ou série encontrado no TMDB ainda");
     expect(detailsText("metadata", run({ skipped: "no_tmdb_key" }))).toContain("sem chave do TMDB");
     expect(detailsText("backup", { start: 1, end: 2, result: "failed", error: "disk full" })).toBe("disk full");
     setLang("en");

@@ -523,6 +523,8 @@ html.modal-open, html.modal-open body { overflow: hidden; }  /* only the open wi
   width: 1.625rem; height: 1.625rem; border-radius: 50%;
   font-size: 0.8125rem; font-weight: 700; color: #111; background: var(--accent);
 }
+img.avatar { object-fit: cover; object-position: top; background: var(--panel-2); }
+.avatar-big { width: 4.5rem; height: 4.5rem; font-size: 1.75rem; }
 a.btn {
   display: inline-block;
   padding: 0.625rem 1rem;
