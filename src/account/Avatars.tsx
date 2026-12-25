@@ -38,6 +38,31 @@ export function groupAvatars(list: AvatarItem[], query: string): AvatarGroup[] {
   return out;
 }
 
+/** Where the gallery's pictures come from, each once, in this order: the id's prefix of each avatar shown. */
+export const AVATAR_SOURCES = ["tmdb", "tvdb", "fanart", "anilist"] as const;
+export type AvatarSource = (typeof AVATAR_SOURCES)[number];
+
+export function avatarSources(list: AvatarItem[]): AvatarSource[] {
+  const used = new Set(list.map((a) => a.id.slice(0, a.id.indexOf("-"))));
+  return AVATAR_SOURCES.filter((s) => used.has(s));
+}
+
+/** The credit each source asks for, with a link to it. TheTVDB's is its own wording. */
+function Credits({ sources }: { sources: AvatarSource[] }) {
+  if (!sources.length) return null;
+  const link = (href: string, text: string) => <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>;
+  return (
+    <div class="av-credits muted small">
+      {sources.includes("tmdb") && <p>{t("av.creditTmdb")} {link("https://www.themoviedb.org", "TMDB")}</p>}
+      {sources.includes("tvdb") && (
+        <p>{t("av.creditTvdb")} {link("https://thetvdb.com", "TheTVDB")}. {link("https://thetvdb.com/subscribe", t("av.creditTvdbMore"))}</p>
+      )}
+      {sources.includes("fanart") && <p>{t("av.creditFanart")} {link("https://fanart.tv", "fanart.tv")}</p>}
+      {sources.includes("anilist") && <p>{t("av.creditAnilist")} {link("https://anilist.co", "AniList")}</p>}
+    </div>
+  );
+}
+
 /** What a picture is called: the name, with the role an actor plays. */
 export function avatarLabel(a: AvatarItem): string {
   if (!a.name) return a.title;
@@ -79,6 +104,7 @@ function Gallery({ me, onPick, onClose }: { me: Me; onPick(id: string): void; on
           </div>
         </section>
       ))}
+      {list && <Credits sources={avatarSources(list)} />}
     </div>
   );
 }

@@ -626,6 +626,11 @@ export const ptBR: Record<keyof typeof en, string> = {
   "av.empty": "Ainda não há avatares: o servidor os monta a partir da biblioteca.",
   "av.emptyAdmin": "Ainda não há avatares. A tarefa Montar galeria de avatares (Configurações › Tarefas agendadas) os monta a partir da biblioteca; ela precisa da chave do TMDB.",
   "av.noMatch": "Nada encontrado.",
+  "av.creditTmdb": "Fotos dos atores: este produto usa a API do TMDB, mas não é endossado nem certificado pelo",
+  "av.creditTvdb": "Metadata provided by",
+  "av.creditTvdbMore": "Please consider adding missing information or subscribing.",
+  "av.creditFanart": "Imagens de personagens do",
+  "av.creditAnilist": "Personagens de anime do",
   "err.unknown_avatar": "Esse avatar não está mais na galeria",
   "err.unknown_task": "Tarefa inexistente",
 };
