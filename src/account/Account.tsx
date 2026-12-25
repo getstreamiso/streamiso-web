@@ -8,6 +8,8 @@ import { Icon } from "../shared/icons";
 import { SaveButton, useSave } from "../shared/SaveButton";
 import type { Lang } from "../shared/i18n";
 import type { AccessKind, Me } from "../shared/session";
+import { UserAvatar } from "../shared/Avatar";
+import { AvatarSection } from "./Avatars";
 import { ApiKeys, Devices, QuickConnect } from "./Devices";
 import type { SettingsSection } from "./Settings";
 import { SECTION_TITLE, Settings, SETTINGS_SECTIONS } from "./Settings";
@@ -225,7 +227,7 @@ function Users({ me }: { me: Me }) {
           <ul class="acc-users">
             {users.map((u) => (
               <li key={u.id}>
-                <span class="avatar" aria-hidden="true">{u.name.charAt(0).toUpperCase()}</span>
+                <UserAvatar name={u.name} avatar={u.avatar} />
                 <span>{u.name}{u.id === me.id ? " (" + t("acc.you") + ")" : ""}</span>
                 {u.admin && <span class="tag">{t("acc.admin")}</span>}
                 {u.jellyfin && <span class="tag tag-muted">Jellyfin</span>}
@@ -321,7 +323,7 @@ export function Account({ me: first }: { me: Me }) {
           {me.admin && SERVER.map(link)}
         </nav>
         <main class="acc-page">
-          {section === "profile" && <><Profile me={me} onChange={setMe} /><Password jellyfin={!!me.jellyfin} /></>}
+          {section === "profile" && <><AvatarSection me={me} onChange={setMe} /><Profile me={me} onChange={setMe} /><Password jellyfin={!!me.jellyfin} /></>}
           {section === "devices" && <><QuickConnect focus={window.location.hash === "#quickconnect"} onDone={() => setDevices((v) => v + 1)} /><Devices everyone={me.admin} version={devices} /></>}
           {section === "users" && me.admin && <Users me={me} />}
           {section === "keys" && me.admin && <ApiKeys />}

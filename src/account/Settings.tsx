@@ -14,6 +14,9 @@ export interface SettingsValues {
   tmdb_key: string;
   tmdb_language: string;
   musicbrainz_contact: string;
+  tvdb_key: string;
+  tvdb_pin: string;
+  fanart_key: string;
   stream_resolution: string;
   bluray_resolution: string;
   stream_fps: number;
@@ -221,6 +224,20 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
         <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
           onInput={(e) => set({ musicbrainz_contact: text(e) })} />
+      </Field>
+      <h4>{t("set.avatarsTitle")}</h4>
+      <p class="muted small">{t("set.avatarsIntro")}</p>
+      <Field id="tvdb_key" help={t("set.tvdbKeyHelp")}>
+        <input id="set-tvdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.tvdb_key}
+          onInput={(e) => set({ tvdb_key: text(e).trim() })} />
+      </Field>
+      <Field id="tvdb_pin" help={t("set.tvdbPinHelp")}>
+        <input id="set-tvdb_pin" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.tvdb_pin}
+          onInput={(e) => set({ tvdb_pin: text(e).trim() })} />
+      </Field>
+      <Field id="fanart_key" help={t("set.fanartKeyHelp")}>
+        <input id="set-fanart_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.fanart_key}
+          onInput={(e) => set({ fanart_key: text(e).trim() })} />
       </Field>
       </div>
 
