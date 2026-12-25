@@ -1,17 +1,14 @@
 // The library's settings, kept in the browser between visits.
+import { SESSION } from "../shared/api";
 import type { Prefs, SortKey } from "./catalog";
 
 const KEY = "streamisoPrefs";
 
 export function loadPrefs(): Prefs {
-  // hideSeen replaced "showSeen", which is ignored, so everyone starts with the switch on.
-  const prefs: Prefs = { sort: "title", genre: "", kind: "", hideSeen: true };
+  const prefs: Prefs = { sort: "title" };
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || "{}");
     if (p.sort) prefs.sort = p.sort as SortKey;
-    if (typeof p.genre === "string") prefs.genre = p.genre;
-    if (typeof p.hideSeen === "boolean") prefs.hideSeen = p.hideSeen;
-    if (typeof p.kind === "string") prefs.kind = p.kind;
   } catch {
     /* no localStorage: the defaults */
   }
@@ -42,7 +39,7 @@ export function stopIfWeStartedIt(): void {
   try {
     if (sessionStorage.getItem(PLAYING) === "1") {
       sessionStorage.removeItem(PLAYING);
-      fetch("/api/stop", { method: "POST" });
+      fetch(SESSION + "/stop", { method: "POST" });
     }
   } catch {
     /* sessionStorage unavailable: fine */

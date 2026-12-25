@@ -2,10 +2,19 @@
 // talks to the stream page in the iframe (streamiso-player's www/index.html), and decides when the controls show.
 // The view (Player.tsx) draws its state and calls its methods.
 
+import { answerText, SESSION } from "../shared/api";
+import { returnAddress } from "../shared/returnTo";
+import { t } from "../shared/i18n";
+import type { SplashDisc } from "../shared/DiscSplash";
+import { takeSplash } from "../shared/DiscSplash";
 import type { PlayerInfo, PlayerStatus, Track, TrackChoice } from "../shared/types";
 
 export interface State {
   title: string;
+  /** What the splash screen shows while the disc opens (null until the server said what is open). */
+  splash: SplashDisc | null;
+  /** The splash came from the library, already on screen: it shows without coming in again. */
+  splashStill: boolean;
   kind: "dvd" | "cd";
   /** A Blu-ray: its menu shows when it opens, so the bar has no menu buttons. */
   bluray: boolean;
@@ -85,12 +94,16 @@ async function call<T>(path: string, body?: unknown): Promise<Answer<T>> {
     opts.body = JSON.stringify(body);
   }
   const r = await fetch(path, opts);
+  if (r.status === 401) {
+    window.location.href = "/login?next=" + encodeURIComponent(window.location.pathname + window.location.search);
+    return new Promise<Answer<T>>(() => {}); // the session ended: the page is leaving
+  }
   return { ok: r.ok, status: r.status, body: await r.json() };
 }
 
 export class PlayerController {
   s: State = {
-    title: "", kind: "dvd", bluray: false, artist: "", cover: "", tracks: [], frameSrc: "", status: null, volume: 100,
+    title: "", splash: null, splashStill: false, kind: "dvd", bluray: false, artist: "", cover: "", tracks: [], frameSrc: "", status: null, volume: 100,
     dragging: false, dragPct: 0, hold: null, uiOpen: true, pop: null, needStart: false, started: false, bdOpening: false, resumeAt: 0,
     loadingDone: false, toast: "", toastShown: false, fsSupported: false, fullscreen: false, unlock: false,
     navPadPref: readStored("streamisoNavPad") === "on" ? true : readStored("streamisoNavPad") === "off" ? false : null,
@@ -107,6 +120,9 @@ export class PlayerController {
   private ready = false; // the player answered the status call
   private videoReady = false; // the stream delivered its first frame
   private resumePending = false;
+  private soundAllowed: boolean | null = null; // the stream page plays with sound (null: it has not said yet)
+  private startWaited = false;
+  private infoLoaded = false; // the session's info came (it says whether there is a position to jump to)
   private resumeBusy = false;
   private resumedCd = false;
   private bdOpened = false; // the Blu-ray opening cover was shown once already
@@ -138,6 +154,8 @@ export class PlayerController {
 
   // ------------------------------------------------------------------ start-up
   start(): void {
+    const handed = takeSplash();
+    if (handed) this.set({ splash: handed, splashStill: true });
     const keep = () => this.keepUi();
     document.addEventListener("mousemove", keep);
     document.addEventListener("touchstart", keep, { passive: true });
@@ -167,12 +185,17 @@ export class PlayerController {
       this.revealIfReady();
     }, 25000);
 
-    call<PlayerInfo>("/api/player").then((r) => {
-      const d = r.body;
+    call<{ player: PlayerInfo }>(SESSION).then((r) => {
+      const d = r.body.player ?? ({} as PlayerInfo);
       this.resumePending = !!d.resume;
+      this.infoLoaded = true;
       const change: Partial<State> = { resumeAt: d.resume_at || 0, frameSrc: d.url, bluray: d.format === "bluray" };
       if (d.kind === "cd") {
         Object.assign(change, { kind: "cd", tracks: d.tracks || [], artist: d.artist || "", cover: d.cover || "" });
+      }
+      if (d.id && d.cover && !this.s.splash) {
+        change.splash = { name: d.name || d.title || "", kind: d.kind, cover: d.cover, year: d.year, season: d.season,
+          disc: d.disc, coverFill: d.cover_fill, backdrop: d.backdrop, logo: d.logo };
       }
       if (d.title) {
         change.title = d.title;
@@ -180,6 +203,8 @@ export class PlayerController {
       }
       this.set(change);
       if (d.kind === "cd") this.showUi(); // a CD's bar never collapses (the status may have come before the kind)
+    }, () => {
+      this.infoLoaded = true;
     });
     this.poll();
     setInterval(() => this.poll(), 1000);
@@ -245,11 +270,11 @@ export class PlayerController {
   cmd(action: string, value?: unknown): Promise<unknown> {
     const body: Record<string, unknown> = { action };
     if (value !== undefined) body.value = value;
-    return call<{ error?: string }>("/api/player/cmd", body).then((r) => {
-      if (!r.ok) this.showToast(r.body && r.body.error ? r.body.error : "Command failed");
+    return call<{ error?: string; code?: string; params?: Record<string, string | number> }>(SESSION + "/command", body).then((r) => {
+      if (!r.ok) this.showToast(answerText(r.body) || t("toast.commandFailed"));
       setTimeout(() => this.poll(), 250);
       return r;
-    }, () => this.showToast("Connection lost"));
+    }, () => this.showToast(t("toast.connectionLost")));
   }
 
   seekTo(sec: number): void {
@@ -280,7 +305,7 @@ export class PlayerController {
   setVolume(v: number, silent?: boolean): void {
     const vol = Math.max(0, Math.min(100, Math.round(v)));
     this.set({ volume: vol });
-    if (!silent) this.showToast("Volume " + vol + "%");
+    if (!silent) this.showToast(t("toast.volume", { n: vol }));
     clearTimeout(this.volTimer);
     this.volTimer = window.setTimeout(() => this.cmd("volume", this.s.volume), 120);
   }
@@ -289,10 +314,10 @@ export class PlayerController {
     if (this.s.volume > 0) {
       this.premute = this.s.volume;
       this.setVolume(0, true);
-      this.showToast("Muted");
+      this.showToast(t("toast.muted"));
     } else {
       this.setVolume(this.premute || 100, true);
-      this.showToast("Volume " + this.s.volume + "%");
+      this.showToast(t("toast.volume", { n: this.s.volume }));
     }
   }
 
@@ -340,15 +365,15 @@ export class PlayerController {
     this.cmd("track", i);
   }
 
-  pickAudio(t: TrackChoice): void {
-    this.cmd("audio", t.id);
-    this.showToast("Audio: " + t.name);
+  pickAudio(tr: TrackChoice): void {
+    this.cmd("audio", tr.id);
+    this.showToast(t("toast.audio", { name: tr.name }));
     this.closePop();
   }
 
-  pickSubtitle(t: TrackChoice): void {
-    this.cmd("subtitle", t.id);
-    this.showToast(t.id === -1 ? "Subtitles off" : "Subtitles: " + t.name);
+  pickSubtitle(tr: TrackChoice): void {
+    this.cmd("subtitle", tr.id);
+    this.showToast(tr.id === -1 ? t("toast.subtitlesOff") : t("toast.subtitles", { name: tr.name }));
     this.closePop();
   }
 
@@ -392,14 +417,18 @@ export class PlayerController {
   poll(): void {
     if (this.polling || document.hidden) return;
     this.polling = true;
-    call<PlayerStatus>("/api/player/status").then((r) => {
+    call<PlayerStatus>(SESSION + "/status").then((r) => {
       this.polling = false;
       const st = r.body;
       if (st.state === "idle") {
-        location.replace("/");
+        location.replace(returnAddress());
         return;
       }
       if (st.state === "offline") return;
+      if (!this.ready && !this.infoLoaded) { // not ready before knowing whether to jump first
+        this.applyStatus(st);
+        return;
+      }
       if (!this.ready) {
         this.ready = true;
         if (this.resumePending) {
@@ -438,11 +467,18 @@ export class PlayerController {
     setTimeout(() => this.cmd("start"), 250);
   }
 
-  // DVDs open paused and wait for a click on the big button. The click is a real user gesture, so the
-  // browser allows sound, and the video gets the keyboard focus (and, through the bridge, control).
+  // DVDs open paused. Where the browser lets the stream play with sound, the disc starts by itself; where it
+  // blocks it, the big button waits for a click, a real user gesture that allows sound (and gives the video the
+  // keyboard focus, and through the bridge, control). The stream page says which within a second or so.
   private showStart(): void {
     if (this.s.kind !== "dvd" || this.s.needStart || this.s.started) return;
+    if (this.soundAllowed === null && !this.startWaited) {
+      this.startWaited = true;
+      setTimeout(() => this.showStart(), 2000);
+      return;
+    }
     this.set({ needStart: true });
+    if (this.soundAllowed) this.startDisc();
   }
 
   /** The disc is running: the start screen goes, and so does the bar, leaving the disc's menu uncovered. */
@@ -536,8 +572,8 @@ export class PlayerController {
     } catch {
       /* ignore */
     }
-    const go = () => location.replace("/");
-    fetch("/api/stop", { method: "POST" }).then(go, go);
+    const go = () => location.replace(returnAddress());
+    fetch(SESSION + "/stop", { method: "POST" }).then(go, go);
   }
 
   // ------------------------------------------------------------------ keys
@@ -570,6 +606,12 @@ export class PlayerController {
       this.set({ unlock: !d.ok });
       // The CD opens paused; start it once sound can really be heard.
       if (d.ok) this.resumeCd();
+    } else if (d.type === "audio-state") {
+      if (!d.ok && !this.videoReady) return; // no picture yet, so no sound either: not an answer
+      const first = this.soundAllowed === null;
+      this.soundAllowed = !!d.ok;
+      if (d.ok && this.s.needStart) this.startDisc(); // the button needs no click after all
+      else if (first && this.startWaited) this.showStart(); // the answer the start screen waits for
     } else if (d.type === "activity") this.keepUi();
     else if (d.type === "key" && typeof d.action === "string") {
       this.keepUi();
