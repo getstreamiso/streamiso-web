@@ -625,6 +625,11 @@ export const en = {
   "av.empty": "No avatars yet: the server makes them from the library.",
   "av.emptyAdmin": "No avatars yet. The Build the avatar gallery task (Settings › Scheduled tasks) makes them from the library; it needs a TMDB key.",
   "av.noMatch": "Nothing matches.",
+  "av.creditTmdb": "Actors' photos: this product uses the TMDB API but is not endorsed or certified by",
+  "av.creditTvdb": "Metadata provided by",
+  "av.creditTvdbMore": "Please consider adding missing information or subscribing.",
+  "av.creditFanart": "Character art from",
+  "av.creditAnilist": "Anime characters from",
   "err.unknown_avatar": "That avatar is no longer in the gallery",
   "err.unknown_task": "No such task",
 };

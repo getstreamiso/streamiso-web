@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { setLang } from "../shared/i18n";
 import type { AvatarItem } from "./Avatars";
-import { avatarLabel, groupAvatars } from "./Avatars";
+import { avatarLabel, avatarSources, groupAvatars } from "./Avatars";
 
 const av = (id: string, name: string, title: string, role = ""): AvatarItem => ({ id, name, role, title, image: "/api/avatars/" + id + "/image" });
 
@@ -31,5 +31,13 @@ describe("avatarLabel", () => {
     expect(avatarLabel(list[0])).toBe("Keanu Reeves as Neo");
     expect(avatarLabel(list[2])).toBe("Homer Simpson");
     expect(avatarLabel(list[3])).toBe("Os Simpsons");
+  });
+});
+
+describe("avatarSources", () => {
+  it("credits each source the gallery shows, once, in a fixed order", () => {
+    expect(avatarSources(list)).toEqual(["tmdb", "tvdb", "fanart", "anilist"]);
+    expect(avatarSources([list[2], list[2]])).toEqual(["tvdb"]);
+    expect(avatarSources([])).toEqual([]);
   });
 });
