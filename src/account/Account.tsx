@@ -10,6 +10,7 @@ import type { Lang } from "../shared/i18n";
 import type { AccessKind, Me } from "../shared/session";
 import { UserAvatar } from "../shared/Avatar";
 import { AvatarSection } from "./Avatars";
+import { Invites, RightsFields } from "./Invites";
 import { ApiKeys, Devices, QuickConnect } from "./Devices";
 import type { SettingsSection } from "./Settings";
 import { SECTION_TITLE, Settings, SETTINGS_SECTIONS } from "./Settings";
@@ -142,10 +143,6 @@ function UserForm({ user, me, onDone }: { user: Me | null; me: Me; onDone(): voi
   const [kinds, setKinds] = useState<AccessKind[]>(user ? user.kinds : KINDS.slice());
   const [error, setError] = useState("");
 
-  function toggleKind(k: AccessKind) {
-    setKinds((list) => (list.indexOf(k) === -1 ? list.concat(k) : list.filter((x) => x !== k)));
-  }
-
   async function save(e: Event) {
     e.preventDefault();
     const body: Record<string, unknown> = { name: name.trim(), admin, can_edit: canEdit, kinds };
@@ -181,18 +178,11 @@ function UserForm({ user, me, onDone }: { user: Me | null; me: Me; onDone(): voi
             onInput={(e) => setPassword(value(e))} />
         </label>
       )}
-      <label class="check"><input type="checkbox" checked={admin} disabled={self}
-        onChange={(e) => setAdmin((e.target as HTMLInputElement).checked)} /> {t("acc.admin")}</label>
-      <label class="check" hidden={admin}><input type="checkbox" checked={canEdit}
-        onChange={(e) => setCanEdit((e.target as HTMLInputElement).checked)} /> {t("acc.canEdit")}</label>
-      <div hidden={admin}>
-        <label>{t("acc.kinds")}</label>
-        <div class="acc-kinds">
-          {KINDS.map((k) => (
-            <label key={k} class="check"><input type="checkbox" checked={kinds.indexOf(k) !== -1} onChange={() => toggleKind(k)} /> {t(("kind." + k) as "kind.dvd")}</label>
-          ))}
-        </div>
-      </div>
+      <RightsFields admin={admin} canEdit={canEdit} kinds={kinds} adminLocked={self} onChange={(c) => {
+        if (c.admin !== undefined) setAdmin(c.admin);
+        if (c.canEdit !== undefined) setCanEdit(c.canEdit);
+        if (c.kinds) setKinds(c.kinds);
+      }} />
       <p class="error" hidden={!error}>{error}</p>
       <div class="actions">
         {user && !self && <button type="button" class="danger" onClick={remove}>{t("acc.delete")}</button>}
@@ -325,7 +315,7 @@ export function Account({ me: first }: { me: Me }) {
         <main class="acc-page">
           {section === "profile" && <><AvatarSection me={me} onChange={setMe} /><Profile me={me} onChange={setMe} /><Password jellyfin={!!me.jellyfin} /></>}
           {section === "devices" && <><QuickConnect focus={window.location.hash === "#quickconnect"} onDone={() => setDevices((v) => v + 1)} /><Devices everyone={me.admin} version={devices} /></>}
-          {section === "users" && me.admin && <Users me={me} />}
+          {section === "users" && me.admin && <><Users me={me} /><Invites /></>}
           {section === "keys" && me.admin && <ApiKeys />}
           {section === "tasks" && me.admin && <Tasks />}
           {me.admin && (
