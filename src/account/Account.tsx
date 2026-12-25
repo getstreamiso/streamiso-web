@@ -222,7 +222,6 @@ function Users({ me, libraries }: { me: Me; libraries: Library[] }) {
                   <span>{u.name}{u.id === me.id ? " (" + t("acc.you") + ")" : ""}</span>
                   <span class="muted small">{u.username + " · " + rightsText(u, libraries)}</span>
                 </span>
-                {u.kids && <span class="tag">{t("acc.kids")}</span>}
                 {u.jellyfin && <span class="tag tag-muted">Jellyfin</span>}
                 <div class="spacer" />
                 <button type="button" onClick={() => setEditing(u)}>{t("acc.edit")}</button>
