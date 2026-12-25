@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { setLang } from "../shared/i18n";
-import { inviteRights } from "./Invites";
+import { DEFAULT_RIGHTS, rightsText } from "./Invites";
 
-describe("an invitation's rights", () => {
-  it("say what the account may do", () => {
+const libs = [{ id: "0000000a", name: "Filmes", kind: "video", folders: [], icon: "" }, { id: "0000000b", name: "Infantil", kind: "video", folders: [], icon: "" }];
+
+describe("an account's rights", () => {
+  it("say what the account sees and may do", () => {
     setLang("en");
-    expect(inviteRights({ admin: true, can_edit: true, kinds: ["cd"] })).toBe("Administrator");
-    expect(inviteRights({ admin: false, can_edit: false, kinds: ["cd", "dvd"] })).toBe("DVDs, CDs");
-    expect(inviteRights({ admin: false, can_edit: true, kinds: ["bluray"] })).toBe("Blu-rays · can edit");
+    expect(rightsText({ ...DEFAULT_RIGHTS, admin: true, kids: true })).toBe("Administrator");
+    expect(rightsText(DEFAULT_RIGHTS)).toBe("All libraries");
+    expect(rightsText({ ...DEFAULT_RIGHTS, all_libraries: false, libraries: ["0000000b"], kids: true }, libs)).toBe("Infantil · Kids");
+    expect(rightsText({ ...DEFAULT_RIGHTS, all_libraries: false, libraries: ["0000000a", "0000000b"], can_edit: true })).toBe("2 libraries · can edit");
     setLang("pt-BR");
-    expect(inviteRights({ admin: false, can_edit: false, kinds: [] })).toBe("Nenhuma biblioteca");
+    expect(rightsText({ ...DEFAULT_RIGHTS, all_libraries: false }, libs)).toBe("Nenhuma biblioteca");
   });
 });

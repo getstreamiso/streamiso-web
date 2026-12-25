@@ -9,6 +9,8 @@ import { Icon, LIBRARY_ICONS, suggestLibraryIcon } from "../shared/icons";
 import { Modal } from "../library/Modal";
 
 export interface Library {
+  /** The server's, kept when the library is renamed (absent for a new one). */
+  id?: string;
   name: string;
   kind: string;
   folders: string[];

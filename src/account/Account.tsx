@@ -7,16 +7,16 @@ import type { IconName } from "../shared/icons";
 import { Icon } from "../shared/icons";
 import { SaveButton, useSave } from "../shared/SaveButton";
 import type { Lang } from "../shared/i18n";
-import type { AccessKind, Me } from "../shared/session";
+import type { Me } from "../shared/session";
 import { UserAvatar } from "../shared/Avatar";
 import { AvatarSection } from "./Avatars";
-import { Invites, RightsFields } from "./Invites";
+import { DEFAULT_RIGHTS, Invites, RightsFields, rightsText, UsernameInput, useLibraries } from "./Invites";
+import type { Rights } from "./Invites";
+import type { Library } from "./Libraries";
 import { ApiKeys, Devices, QuickConnect } from "./Devices";
 import type { SettingsSection } from "./Settings";
 import { SECTION_TITLE, Settings, SETTINGS_SECTIONS } from "./Settings";
 import { Tasks } from "./Tasks";
-
-const KINDS: AccessKind[] = ["dvd", "bluray", "cd"];
 
 function value(e: Event): string {
   return (e.target as HTMLInputElement).value;
@@ -54,7 +54,10 @@ function Profile({ me, onChange }: { me: Me; onChange(me: Me): void }) {
   return (
     <form class="panel" onSubmit={save}>
       <h3>{t("acc.profile")}</h3>
-      <label>{t("acc.name")}
+      <label>{t("acc.username")}
+        <input id="me-username" type="text" readOnly value={me.username} />
+      </label>
+      <label>{t("acc.displayName")}
         <input id="me-name" type="text" required maxLength={64} value={name} onInput={(e) => setName(value(e))} />
       </label>
       <label>{t("acc.lang")}
@@ -135,17 +138,17 @@ function Password({ jellyfin }: { jellyfin: boolean }) {
 }
 
 /** One account in the administrator's form: new (user null) or an existing one. */
-function UserForm({ user, me, onDone }: { user: Me | null; me: Me; onDone(): void }) {
+function UserForm({ user, me, libraries, onDone }: { user: Me | null; me: Me; libraries: Library[]; onDone(): void }) {
+  const [username, setUsername] = useState(user ? user.username : "");
   const [name, setName] = useState(user ? user.name : "");
   const [password, setPassword] = useState("");
-  const [admin, setAdmin] = useState(user ? user.admin : false);
-  const [canEdit, setCanEdit] = useState(user ? user.can_edit : false);
-  const [kinds, setKinds] = useState<AccessKind[]>(user ? user.kinds : KINDS.slice());
+  const [rights, setRights] = useState<Rights>(user ? { admin: user.admin, can_edit: user.can_edit, all_libraries: user.all_libraries,
+    libraries: user.libraries, kids: user.kids } : DEFAULT_RIGHTS);
   const [error, setError] = useState("");
 
   async function save(e: Event) {
     e.preventDefault();
-    const body: Record<string, unknown> = { name: name.trim(), admin, can_edit: canEdit, kinds };
+    const body: Record<string, unknown> = { username: username.trim(), name: name.trim(), ...rights };
     if (password || !user) body.password = password;
     try {
       await api(user ? "/api/users/" + user.id : "/api/users", json(user ? "PUT" : "POST", body));
@@ -169,8 +172,9 @@ function UserForm({ user, me, onDone }: { user: Me | null; me: Me; onDone(): voi
   return (
     <form class="acc-user-form" onSubmit={save} autocomplete="off">
       <h3>{user ? t("acc.editUser", { name: user.name }) : t("acc.addUser")}</h3>
-      <label>{t("acc.name")}
-        <input type="text" required maxLength={64} value={name} onInput={(e) => setName(value(e))} />
+      <UsernameInput id="user-username" value={username} onInput={setUsername} />
+      <label>{t("acc.displayName")}
+        <input type="text" maxLength={64} value={name} placeholder={username} onInput={(e) => setName(value(e))} />
       </label>
       {user?.jellyfin ? <p class="muted small">{t("acc.jellyfinUser")}</p> : (
         <label>{user ? t("acc.newPassword") : t("acc.password")}
@@ -178,11 +182,7 @@ function UserForm({ user, me, onDone }: { user: Me | null; me: Me; onDone(): voi
             onInput={(e) => setPassword(value(e))} />
         </label>
       )}
-      <RightsFields admin={admin} canEdit={canEdit} kinds={kinds} adminLocked={self} onChange={(c) => {
-        if (c.admin !== undefined) setAdmin(c.admin);
-        if (c.canEdit !== undefined) setCanEdit(c.canEdit);
-        if (c.kinds) setKinds(c.kinds);
-      }} />
+      <RightsFields rights={rights} libraries={libraries} adminLocked={self} onChange={setRights} />
       <p class="error" hidden={!error}>{error}</p>
       <div class="actions">
         {user && !self && <button type="button" class="danger" onClick={remove}>{t("acc.delete")}</button>}
@@ -194,7 +194,7 @@ function UserForm({ user, me, onDone }: { user: Me | null; me: Me; onDone(): voi
   );
 }
 
-function Users({ me }: { me: Me }) {
+function Users({ me, libraries }: { me: Me; libraries: Library[] }) {
   const [users, setUsers] = useState<Me[]>([]);
   const [editing, setEditing] = useState<Me | "new" | null>(null);
 
@@ -207,19 +207,22 @@ function Users({ me }: { me: Me }) {
     <section class="panel">
       <h3>{t("acc.users")}</h3>
       {editing ? (
-        <UserForm key={editing === "new" ? "new" : editing.id} user={editing === "new" ? null : editing} me={me}
+        <UserForm key={editing === "new" ? "new" : editing.id} user={editing === "new" ? null : editing} me={me} libraries={libraries}
           onDone={() => {
             setEditing(null);
             load();
           }} />
       ) : (
         <>
-          <ul class="acc-users">
+          <ul class="acc-users dev-list">
             {users.map((u) => (
               <li key={u.id}>
                 <UserAvatar name={u.name} avatar={u.avatar} />
-                <span>{u.name}{u.id === me.id ? " (" + t("acc.you") + ")" : ""}</span>
-                {u.admin && <span class="tag">{t("acc.admin")}</span>}
+                <span class="dev-text">
+                  <span>{u.name}{u.id === me.id ? " (" + t("acc.you") + ")" : ""}</span>
+                  <span class="muted small">{u.username + " · " + rightsText(u, libraries)}</span>
+                </span>
+                {u.kids && <span class="tag">{t("acc.kids")}</span>}
                 {u.jellyfin && <span class="tag tag-muted">Jellyfin</span>}
                 <div class="spacer" />
                 <button type="button" onClick={() => setEditing(u)}>{t("acc.edit")}</button>
@@ -234,6 +237,11 @@ function Users({ me }: { me: Me }) {
       )}
     </section>
   );
+}
+
+function UsersAndInvites({ me }: { me: Me }) {
+  const libraries = useLibraries();
+  return <><Users me={me} libraries={libraries} /><Invites libraries={libraries} /></>;
 }
 
 /** The sections of the page, in the menu on the left: one's own, then the server's (administrators). */
@@ -315,7 +323,7 @@ export function Account({ me: first }: { me: Me }) {
         <main class="acc-page">
           {section === "profile" && <><AvatarSection me={me} onChange={setMe} /><Profile me={me} onChange={setMe} /><Password jellyfin={!!me.jellyfin} /></>}
           {section === "devices" && <><QuickConnect focus={window.location.hash === "#quickconnect"} onDone={() => setDevices((v) => v + 1)} /><Devices everyone={me.admin} version={devices} /></>}
-          {section === "users" && me.admin && <><Users me={me} /><Invites /></>}
+          {section === "users" && me.admin && <UsersAndInvites me={me} />}
           {section === "keys" && me.admin && <ApiKeys />}
           {section === "tasks" && me.admin && <Tasks />}
           {me.admin && (

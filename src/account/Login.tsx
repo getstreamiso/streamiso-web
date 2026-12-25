@@ -5,7 +5,7 @@ import { t } from "../shared/i18n";
 import { nextPath } from "../shared/session";
 
 export function Login() {
-  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function Login() {
     setBusy(true);
     setError("");
     try {
-      await api("/api/auth/login", json("POST", { name: name.trim(), password }));
+      await api("/api/auth/login", json("POST", { username: username.trim(), password }));
       window.location.replace(nextPath());
     } catch (err) {
       setError(errorText(err, t("acc.loginTitle")));
@@ -33,9 +33,9 @@ export function Login() {
       <img src="/static/logo.svg" alt="StreamISO" class="acc-logo" />
       <form class="panel acc-panel" onSubmit={submit}>
         <h2>{t("acc.loginTitle")}</h2>
-        <label>{t("acc.name")}
-          <input id="login-name" type="text" autocomplete="username" autofocus required value={name}
-            onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+        <label>{t("acc.username")}
+          <input id="login-name" type="text" autocomplete="username" autocapitalize="off" spellcheck={false} autofocus required
+            value={username} onInput={(e) => setUsername((e.target as HTMLInputElement).value)} />
         </label>
         <label>{t("acc.password")}
           <input id="login-password" type="password" autocomplete="current-password" required value={password}
