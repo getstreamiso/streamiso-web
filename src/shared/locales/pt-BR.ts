@@ -600,7 +600,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   "task.found.current": "Atualizado ({current})",
   "task.found.noRelease": "Nenhuma versão publicada ainda",
   "task.release": "Ver a versão",
-  "task.skipped.no_tmdb_key": "Pulada: sem chave do TMDB (Metadados)",
+  "task.skipped.no_tmdb_key": "Pulada: sem chave do TMDB (Configurações › Capas e detalhes)",
   "task.skipped.no_ffmpeg": "Pulada: sem ffmpeg nesta imagem",
   "task.skipped.libraries_unavailable": "Pulada: a pasta de uma biblioteca não pode ser lida agora",
   "task.skipped.no_discs": "Pulada: nenhum disco nas bibliotecas",

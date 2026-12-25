@@ -599,7 +599,7 @@ export const en = {
   "task.found.current": "Up to date ({current})",
   "task.found.noRelease": "No release published yet",
   "task.release": "See the release",
-  "task.skipped.no_tmdb_key": "Skipped: no TMDB key (Metadata)",
+  "task.skipped.no_tmdb_key": "Skipped: no TMDB key (Settings › Covers and details)",
   "task.skipped.no_ffmpeg": "Skipped: no ffmpeg in this image",
   "task.skipped.libraries_unavailable": "Skipped: a library's folder cannot be read now",
   "task.skipped.no_discs": "Skipped: no disc in the libraries",
