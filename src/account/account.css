@@ -173,3 +173,7 @@ button.danger { color: #ff8a80; }
 .av-credits { margin-top: 1.25rem; border-top: 1px solid var(--panel-2); padding-top: 0.75rem; }
 .av-credits p { margin: 0.25rem 0; }
 .av-credits a { color: inherit; }
+
+/* An invitation's link, with its copy button */
+.inv-link { display: flex; gap: 0.5rem; }
+.inv-link input { flex: 1; min-width: 0; }
