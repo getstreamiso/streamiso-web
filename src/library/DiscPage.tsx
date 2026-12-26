@@ -11,6 +11,7 @@ import { currentLang, t, tn } from "../shared/i18n";
 import type { DiscActions } from "./Cards";
 import { discTags, resumeText, seenLabel } from "./catalog";
 import { Shelf } from "./Shelf";
+import { Icon } from "../shared/icons";
 
 interface Props {
   disc: Disc; // kept fresh by the library after each reload
@@ -243,6 +244,9 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
               {PLAY}{d.resume ? resumeText(d) : t(cd ? "dm.listen" : "dm.play")}
             </button>
             {d.resume && <button type="button" onClick={() => actions.play(d, false)}>{t("card.startOver")}</button>}
+            {!cd && <button type="button" class="dp-together" title={t("dp.togetherTip")} onClick={() => actions.play(d, !!d.resume, undefined, true)}>
+              <Icon name="users" />{t("dp.together")}
+            </button>}
             {d.trailer && <button type="button" ref={trailerButton} onClick={() => setTrailer(true)}>{t("dp.trailer")}</button>}
             <button type="button" class="icon" aria-pressed={d.watched ? "true" : "false"}
               title={t(cd ? (d.watched ? "card.unmark.cd" : "card.mark.cd") : (d.watched ? "card.unmark.dvd" : "card.mark.dvd"))}

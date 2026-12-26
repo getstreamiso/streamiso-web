@@ -68,6 +68,8 @@ export const en = {
   "dp.rottenTomatoes": "Rotten Tomatoes (critics)",
   "dp.metacritic": "Metacritic score",
   "dp.trailer": "Trailer",
+  "dp.together": "Watch together",
+  "dp.togetherTip": "Opens the disc with watching together on: others join it from Watching now or the invitation link",
   "dp.closeTrailer": "Close the trailer",
   "dp.episodes": "Episodes",
   "dp.episode": "Episode {n}",

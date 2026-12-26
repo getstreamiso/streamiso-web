@@ -69,6 +69,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   "dp.rottenTomatoes": "Rotten Tomatoes (críticos)",
   "dp.metacritic": "Nota no Metacritic",
   "dp.trailer": "Trailer",
+  "dp.together": "Assistir juntos",
+  "dp.togetherTip": "Abre o disco com o Assistir juntos ligado: os outros entram por Assistindo agora ou pelo link de convite",
   "dp.closeTrailer": "Fechar o trailer",
   "dp.episodes": "Episódios",
   "dp.episode": "Episódio {n}",

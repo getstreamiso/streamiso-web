@@ -319,10 +319,10 @@ export function Library({ me }: { me: Me }) {
     openPerson(id) {
       push({ person: id });
     },
-    play(d, resume, start) {
+    play(d, resume, start, together) {
       setOpening(d);
       returnHere();
-      api<{ player_url: string; session: string }>("/api/play/" + d.id, json("POST", { resume: !!resume && !start, ...start })).then((res) => {
+      api<{ player_url: string; session: string }>("/api/play/" + d.id, json("POST", { resume: !!resume && !start, ...start, ...(together ? { together: true } : {}) })).then((res) => {
         markPlaying(res.session);
         handSplash(splashOf(d));
         // Give VLC a moment to start before opening the stream.

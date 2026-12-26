@@ -13,7 +13,8 @@ export interface DiscActions {
   openGenre(tag: string): void;
   openPerson(id: number): void;
   /** start: a DVD's title and chapter, instead of where it was left */
-  play(d: Disc, resume: boolean, start?: StartAt): void;
+  /** together: watching together on from the start (Watch together on the disc's page). */
+  play(d: Disc, resume: boolean, start?: StartAt, together?: boolean): void;
   toggleWatched(d: Disc): void;
   toggleFavorite(d: Disc): void;
   /** null when the user may not edit the discs' details */
