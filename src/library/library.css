@@ -667,6 +667,8 @@ html.layer-open header.topbar { background: var(--bg); }
 .dp-body { position: relative; display: flex; gap: 2.75rem; align-items: flex-start;
   padding: 4.5rem 2.5rem 1rem; } /* room for the way back, over the top left corner */
 .dp-below, .bp-below { position: relative; padding: 0 2.5rem 4rem; }
+.dp-collection { margin-bottom: 2rem; }
+.dp-collection h2 { font-size: 1.25rem; margin: 0 0 1rem; }
 .dp-cover { position: relative; flex: none; width: clamp(11rem, 20vw, 18rem); aspect-ratio: 2 / 3; border-radius: 0.75rem;
   overflow: hidden; background: var(--panel); box-shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, .6); }
 .dp.cd .dp-cover { aspect-ratio: 1 / 1; }

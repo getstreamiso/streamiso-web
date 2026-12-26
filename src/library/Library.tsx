@@ -13,7 +13,7 @@ import { Icon, libraryIcon } from "../shared/icons";
 import type { DiscActions } from "./Cards";
 import { DiscItem, discMenu, GroupItem } from "./Cards";
 import type { Item, Prefs, SortKey, Tab } from "./catalog";
-import { discCount, isGroup, layout } from "./catalog";
+import { byYear, discCount, isGroup, layout } from "./catalog";
 import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
 
@@ -170,6 +170,9 @@ export function Library({ me }: { me: Me }) {
   const aliases = data ? data.aliases : {};
   const editing = editingId ? discs.find((d) => d.id === editingId) || null : null;
   const page = layer && "disc" in layer ? discs.find((d) => d.id === layer.disc) || null : null;
+  // the other films of the open disc's collection, for its page
+  const collectionOf = (d: Disc): Disc[] =>
+    d.collection ? discs.filter((o) => o.id !== d.id && o.collection && o.collection.key === d.collection!.key).sort(byYear) : [];
 
   async function load(): Promise<void> {
     try {
@@ -674,7 +677,7 @@ export function Library({ me }: { me: Me }) {
 
       <RemoteBar sessions={sessions} me={me} discs={discs} />
 
-      {page && <DiscPage disc={page} aliases={aliases} actions={actions} onClose={closePage} />}
+      {page && <DiscPage disc={page} collection={collectionOf(page)} aliases={aliases} actions={actions} onClose={closePage} />}
       {layer && "genre" in layer && (
         <BrowsePage key={"g:" + layer.genre} genre={layer.genre} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
       )}

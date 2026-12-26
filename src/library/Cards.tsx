@@ -118,8 +118,16 @@ export function DiscItem({ d, aliases, actions, inProgress, inGroup }: {
   );
 }
 
-/** A season's card (or a film's on several discs). A click opens its discs right after it, on the page; another
+/** A collection's card, a season's (or a film's on several discs). A click opens its discs right after it, on the page; another
  * closes them (expanded: they show). */
+/** The years of a collection's films: "2001–2011 · ", or one year, or "". */
+function yearSpan(discs: Disc[]): string {
+  const years = discs.map((d) => d.year).filter((y): y is number => typeof y === "number" && y > 0);
+  if (!years.length) return "";
+  const lo = Math.min(...years), hi = Math.max(...years);
+  return (lo === hi ? String(lo) : lo + "–" + hi) + " · ";
+}
+
 export function GroupItem({ g, aliases, open, expanded }: { g: Group; aliases: Record<string, string>; open(key: string): void; expanded: boolean }) {
   const first = g.discs[0];
   const watched = g.discs.every((d) => d.watched);
@@ -146,8 +154,8 @@ export function GroupItem({ g, aliases, open, expanded }: { g: Group; aliases: R
         </Cover>
         <span class="title">{g.name}</span>
         <span class="sub">
-          {(first.year ? first.year + " · " : "") +
-            (g.season === null ? tn("discs", g.discs.length) : t("season", { n: g.season })) +
+          {(g.collection ? yearSpan(g.discs) + t("collection") + " · " + tn("discs", g.discs.length) : (first.year ? first.year + " · " : "") +
+            (g.season === null ? tn("discs", g.discs.length) : t("season", { n: g.season }))) +
             (seen && !watched ? " · " + t("group.seenOf", { seen, total: g.discs.length }) : "")}
         </span>
         {first.genres.length > 0 && <span class="genres">{discTags(aliases, first).slice(0, 3).join(" · ")}</span>}
