@@ -351,6 +351,19 @@ export class PlayerController {
     }, () => this.showToast(t("toast.connectionLost")));
   }
 
+  /** Turns watching together on or off (the opener, an administrator). */
+  setTogether(on: boolean): void {
+    call<Group & { error?: string; code?: string }>(SESSION + "/together", { on }, "PUT").then((r) => {
+      if (!r.ok) {
+        this.showToast(answerText(r.body) || t("toast.commandFailed"));
+        return;
+      }
+      this.set({ group: { ...r.body, messages: [], last: this.s.group ? this.s.group.last : r.body.last } });
+      this.showToast(t(on ? "grp.turnedOn" : "grp.turnedOff"));
+      this.tellControl();
+    }, () => this.showToast(t("toast.connectionLost")));
+  }
+
   inviteLink(): string {
     return inviteLink(window.location.origin, SESSION_ID);
   }

@@ -227,6 +227,12 @@ body.readonly #navpad, body.readonly #navpad-toggle { display: none; }
 #group .label { background: rgba(255, 255, 255, .1); height: 40px; }
 #group .label:hover { background: rgba(255, 255, 255, .18); }
 .grp-invite { margin-top: 10px; }
+.grp-off { margin-top: 18px; line-height: 1.45; }
+.grp-off p { margin: 0 0 16px; }
+#group .label.primary { background: var(--accent); color: #111; }
+#group .label.primary:hover { background: #ffc94a; }
+#group .label.primary svg { fill: #111; }
+#group .grp-switch-off { margin-top: 12px; align-self: flex-start; color: var(--muted); }
 .grp-people ul { list-style: none; margin: 0; padding: 0; max-height: 150px; overflow: auto; }
 .grp-people li { display: flex; align-items: center; padding: 6px 0; }
 .grp-people .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

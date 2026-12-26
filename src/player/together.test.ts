@@ -9,7 +9,7 @@ const caio = { id: 3, name: "Caio" };
 function group(change: Partial<Group> = {}): Group {
   return {
     id: "1", opened_by: { user: ana }, viewers: [{ user: ana }, { user: bia }],
-    control: { everyone: true, users: [] }, can_control: true, messages: [], last: 0, reactions: ["🔥"],
+    together: true, control: { everyone: true, users: [] }, can_control: true, can_switch: true, messages: [], last: 0, reactions: ["🔥"],
     ...change,
   };
 }

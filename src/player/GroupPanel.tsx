@@ -56,6 +56,16 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
         </button>
       </header>
 
+      {!g.together ? (
+        <div class="grp-off">
+          <p>{t("grp.offIntro")}</p>
+          {g.can_switch ? (
+            <button type="button" class="label primary" id="grp-on" onClick={() => ctl.setTogether(true)}>
+              {GROUP_ICON}{t("grp.turnOn")}
+            </button>
+          ) : <p class="hint" id="grp-off-hint">{t("grp.offNotYours")}</p>}
+        </div>
+      ) : (<>
       <div class="grp-invite">
         <button type="button" class="label" id="grp-invite" onClick={() => ctl.copyInvite()}>
           <svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z" /></svg>
@@ -114,6 +124,10 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
           <button type="submit" class="label" disabled={!text.trim()}>{t("grp.send")}</button>
         </form>
       </section>
+      {g.can_switch && (
+        <button type="button" class="label grp-switch-off" id="grp-off" onClick={() => ctl.setTogether(false)}>{t("grp.turnOff")}</button>
+      )}
+      </>)}
     </aside>
   );
 }
