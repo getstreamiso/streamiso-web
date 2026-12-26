@@ -406,7 +406,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   background: rgba(8, 8, 10, .82);
 }
 .modal[hidden] { display: none; }
-html.modal-open, html.modal-open body { overflow: hidden; }  /* only the open window scrolls */
+/* only the open window scrolls; not the body too, which would then scroll apart and take the sticky top bar with it */
+html.modal-open { overflow: hidden; }
 
 .panel {
   width: 100%;
