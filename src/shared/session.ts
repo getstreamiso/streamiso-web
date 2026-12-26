@@ -4,15 +4,20 @@ import { api } from "./api";
 import { setLang } from "./i18n";
 import type { Lang } from "./i18n";
 
-export type AccessKind = "dvd" | "bluray" | "cd";
-
 export interface Me {
   id: number;
+  /** What the account logs in with: a code of lowercase letters and digits. */
+  username: string;
+  /** The name shown. */
   name: string;
   admin: boolean;
   /** May edit the discs' details and covers (always, for an administrator). */
   can_edit: boolean;
-  kinds: AccessKind[];
+  /** Sees every library, or those whose ids are in libraries. */
+  all_libraries: boolean;
+  libraries: string[];
+  /** Sees only what is rated for children. */
+  kids: boolean;
   /** "" for the browser's language. */
   lang: "" | Lang;
   created: number;

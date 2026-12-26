@@ -177,3 +177,9 @@ button.danger { color: #ff8a80; }
 /* An invitation's link, with its copy button */
 .inv-link { display: flex; gap: 0.5rem; }
 .inv-link input { flex: 1; min-width: 0; }
+
+/* A field's explanation, under it */
+.acc-hint { display: block; margin: 0.25rem 0 0.5rem; font-weight: normal; }
+
+/* the libraries an account sees: right under their title */
+.panel label + .acc-kinds { margin-top: 0; }

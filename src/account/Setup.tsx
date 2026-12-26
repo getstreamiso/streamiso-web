@@ -8,6 +8,7 @@ import type { Lang } from "../shared/i18n";
 import { DiscLanguages, loadSettings, saveSettings, Suggestions, TmdbFields } from "./Settings";
 import type { SettingsValues } from "./Settings";
 import { LibraryEditor } from "./Libraries";
+import { UsernameInput } from "./Invites";
 
 const STEPS = 6;
 const LANG_NAMES: [Lang, string][] = [["en", "English"], ["pt-BR", "Português (Brasil)"]];
@@ -15,6 +16,7 @@ const LANG_NAMES: [Lang, string][] = [["en", "English"], ["pt-BR", "Português (
 export function Setup() {
   const [step, setStep] = useState(1);
   const [lang, setLangState] = useState<Lang>(currentLang());
+  const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -45,7 +47,7 @@ export function Setup() {
     setBusy(true);
     setError("");
     try {
-      await api("/api/setup", json("POST", { name: name.trim(), password, lang }));
+      await api("/api/setup", json("POST", { username: username.trim(), name: name.trim(), password, lang }));
       setStep(3);
       // The defaults, with the interface's language.
       loadSettings().then((res) => {
@@ -101,8 +103,9 @@ export function Setup() {
           <form onSubmit={createAdmin}>
             <h2>{t("setup.admin.title")}</h2>
             <p>{t("setup.admin.text")}</p>
-            <label>{t("acc.name")}
-              <input id="setup-name" type="text" autocomplete="username" autofocus required maxLength={64} value={name}
+            <UsernameInput id="setup-username" value={username} autofocus onInput={setUsername} />
+            <label>{t("acc.displayName")}
+              <input id="setup-name" type="text" maxLength={64} value={name} placeholder={username}
                 onInput={(e) => setName((e.target as HTMLInputElement).value)} />
             </label>
             <label>{t("acc.password")}

@@ -1,11 +1,12 @@
-// A Save button that answers in itself: a spinner while saving (for a moment at least, so that a quick save is
-// still seen), then green with a check if it worked or red with a cross if not, and back to normal after a while.
+// A Save button that answers in itself: "Saving…" over a bar that fills its background while saving (for a moment
+// at least, so that a quick save is still seen), then green with a check and "Saved" if it worked or red with a cross
+// if not, and back to normal after a while. Its width stays that of its longest text.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "./i18n";
 
 export type SaveState = "idle" | "busy" | "ok" | "fail";
 
-/** The least time the spinner shows, and how long the green or the red stays. */
+/** The least time the bar shows, and how long the green or the red stays. */
 export const SAVE_BUSY_MS = 600;
 export const SAVE_OK_MS = 1600;
 export const SAVE_FAIL_MS = 2600;
@@ -41,11 +42,19 @@ export function useSave() {
 export function SaveButton({ state, label, id }: { state: SaveState; label?: string; id?: string }) {
   return (
     <button id={id} type="submit" class={"primary save-btn " + state} disabled={state === "busy"} aria-busy={state === "busy"}>
-      <span class="save-label">{label || t("save")}</span>
-      <span class="save-mark" aria-hidden="true">
-        {state === "busy" && <span class="save-spin" />}
-        {state === "ok" && <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>}
-        {state === "fail" && <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>}
+      {state === "busy" && <span class="save-bar" aria-hidden="true" />}
+      <span class="save-text">
+        <span class={state === "idle" ? "on" : ""}>{label || t("save")}</span>
+        <span class={state === "busy" ? "on" : ""} aria-hidden={state !== "busy"}>
+          <span>{t("saving").replace(/(…|\.\.\.)$/, "")}<span class="save-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>
+        </span>
+        <span class={state === "ok" ? "on" : ""} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>
+          {t("saved")}
+        </span>
+        <span class={state === "fail" ? "on" : ""} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+        </span>
       </span>
       <span class="visually-hidden" role="status">{state === "ok" ? t("acc.saved") : state === "fail" ? t("ed.saveFailed") : ""}</span>
     </button>
