@@ -374,7 +374,7 @@ interface SectionsProps {
   langs: { chosen: DiscLangs; defaults: DiscLangs } | null;
   play(title: number, chapter?: number): void;
   add(title: number, chapter: number, anchor: HTMLElement, name: string): void;
-  /** a film: only the whole disc goes into a playlist, not its chapters or other titles */
+  /** a film: its chapters do not go into a playlist (the whole disc does, and its other titles) */
   film: boolean;
 }
 
@@ -414,9 +414,9 @@ function TitleRow({ n, thumb, name, sub, length, label, onPlay, onAdd }: {
 
 /** A DVD's episodes (a series) or chapters (of its main title), its other titles (the extras), the titles that look
  * like easter eggs, and what its picture, sound and subtitles are. */
-function DVDSections({ id, dvd, langs, play, add: addItem, film }: SectionsProps) {
-  // a series episode by episode; a film only whole (the disc page's Add to playlist)
-  const add = film && !(dvd.episodes && dvd.episodes.list.length > 0) ? undefined : addItem;
+function DVDSections({ id, dvd, langs, play, add, film }: SectionsProps) {
+  // a series episode by episode; a film's chapters not, only the whole film (the disc page's Add to playlist)
+  const addChapter = film && !(dvd.episodes && dvd.episodes.list.length > 0) ? undefined : add;
   const main = dvd.titles.find((x) => x.n === dvd.main);
   const eps = dvd.episodes;
   const extras = extraTitles(dvd.titles, dvd.main, eps);
@@ -448,7 +448,7 @@ function DVDSections({ id, dvd, langs, play, add: addItem, film }: SectionsProps
               const name = x.name || t("dp.episode", { n: x.episode });
               return (
                 <TitleRow key={x.title + ":" + x.episode} n={x.episode} thumb={still(x.title)} name={name} sub={x.overview} length={x.duration}
-                  label={t("dp.playEpisode", { n: x.episode, name })} onPlay={() => play(x.title)} onAdd={add && ((a, nm) => add(x.title, 0, a, nm))} />
+                  label={t("dp.playEpisode", { n: x.episode, name })} onPlay={() => play(x.title)} onAdd={(a, nm) => add(x.title, 0, a, nm)} />
               );
             })}
           </ol>
@@ -460,7 +460,7 @@ function DVDSections({ id, dvd, langs, play, add: addItem, film }: SectionsProps
           <ol class="dp-tracks dp-chapters">
             {chapters.map(({ n, at }) => (
               <TitleRow key={n} n={n} thumb={still(main.n, n)} name={t("dp.chapter", { n })} length={at} label={t("dp.playChapter", { n, at: fmtTime(at) })}
-                onPlay={() => play(main.n, n)} onAdd={add && ((a, nm) => add(main.n, n, a, nm))} />
+                onPlay={() => play(main.n, n)} onAdd={addChapter && ((a, nm) => addChapter(main.n, n, a, nm))} />
             ))}
           </ol>
         </section>
@@ -472,7 +472,7 @@ function DVDSections({ id, dvd, langs, play, add: addItem, film }: SectionsProps
             {extras.map((x) => (
               <TitleRow key={x.n} n={x.n} thumb={still(x.n)} name={t("dp.title", { n: x.n })} sub={x.angles > 1 ? tn("dp.angles", x.angles) : ""}
                 length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)}
-                onAdd={add && ((a, nm) => add(x.n, 0, a, nm))} />
+                onAdd={(a, nm) => add(x.n, 0, a, nm)} />
             ))}
           </ol>
         </section>
@@ -485,7 +485,7 @@ function DVDSections({ id, dvd, langs, play, add: addItem, film }: SectionsProps
             {eggs.map((x) => (
               <TitleRow key={x.n} n={x.n} thumb={still(x.n)} name={t("dp.title", { n: x.n })} sub={t(("dp.egg." + x.egg) as "dp.egg.unreferenced")}
                 length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)}
-                onAdd={add && ((a, nm) => add(x.n, 0, a, nm))} />
+                onAdd={(a, nm) => add(x.n, 0, a, nm)} />
             ))}
           </ol>
         </section>
