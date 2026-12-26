@@ -23,6 +23,7 @@ import { Editor } from "./Editor";
 import { Header } from "./Header";
 import type { TabEntry } from "./Header";
 import type { MenuEntry, OpenMenu } from "./Menu";
+import { Shelf } from "./Shelf";
 import { Menu } from "./Menu";
 import { focusCard, focusGroup, move } from "./navigation";
 import { loadPrefs, markPlaying, savePrefs, stopIfWeStartedIt } from "./prefs";
@@ -117,8 +118,9 @@ function splashOf(d: Disc): SplashDisc {
 /** The fewest cards that bring the A to Z bar. */
 const LETTER_BAR_MIN = 12;
 
-function sectionKey(sec: { progress: boolean; next?: boolean; items: Item[] }): string {
+function sectionKey(sec: { progress: boolean; next?: boolean; genre?: string; items: Item[] }): string {
   if (sec.next) return "next";
+  if (sec.genre) return "genre:" + sec.genre;
   return sec.progress ? "progress" : "kind:" + (isGroup(sec.items[0]) ? "dvd" : sec.items[0].kind);
 }
 
@@ -278,14 +280,14 @@ export function Library({ me }: { me: Me }) {
   const showPlaylists = onPlaylists && !searching;
   // The A to Z bar, sorted by title with enough cards to need it: each letter jumps to the first card of the
   // DVDs and CDs (not of Continue or Next up) that sorts under it.
-  const kindSections = view.sections.filter((s) => !s.progress && !s.next);
+  const kindSections = view.sections.filter((s) => !s.progress && !s.next && !s.genre);
   const letters = useMemo(() => letterTargets(kindSections), [view]);
   const letterBar = !!data && !searching && !showPlaylists && prefs.sort === "title" &&
     kindSections.reduce((n, s) => n + s.items.length, 0) >= LETTER_BAR_MIN;
   function jumpTo(l: string) {
     const it = letters[l];
     if (!it) return;
-    const sec = view.sections.find((s) => !s.progress && !s.next && s.items.indexOf(it) !== -1);
+    const sec = kindSections.find((s) => s.items.indexOf(it) !== -1);
     const box = sec && gridRef.current?.querySelector('[data-section="' + sectionKey(sec) + '"]');
     const sel = isGroup(it) ? '[data-group="' + it.key.replace(/["\\]/g, "\\$&") + '"]' : '[data-id="' + it.id + '"]';
     const card = box?.querySelector<HTMLElement>(sel + " .card");
@@ -513,7 +515,8 @@ export function Library({ me }: { me: Me }) {
     setMenu({
       anchor,
       heading: t("sortBy"),
-      entries: SORTS.map((s) => ({ label: t(SORT_LABEL[s]), checked: prefs.sort === s, run: () => changePrefs({ sort: s }) })),
+      entries: SORTS.map((s) => ({ label: t(SORT_LABEL[s]), checked: prefs.sort === s, run: () => changePrefs({ sort: s }) } as MenuEntry))
+        .concat([{ label: t("genreRows.toggle"), checked: prefs.genreRows, divided: true, run: () => changePrefs({ genreRows: !prefs.genreRows }) }]),
     });
   }
 
@@ -695,8 +698,14 @@ export function Library({ me }: { me: Me }) {
         )}
         {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef} hidden={showPlaylists}>
-          {view.sections.map((sec) => (
-            <section key={sectionKey(sec)} data-section={sectionKey(sec)} class={"group" + (sec.progress ? " progress" : "")}>
+          {view.sections.map((sec) => (sec.genre
+            ? (
+              <Shelf key={sectionKey(sec)} title={sec.title} class="genre-row"
+                more={{ label: t("genreRows.all"), run: () => actions.openGenre(sec.genre as string) }}>
+                {sec.items.map((it) => <li key={(it as Disc).id}><DiscItem d={it as Disc} aliases={aliases} actions={actions} /></li>)}
+              </Shelf>
+            )
+            : <section key={sectionKey(sec)} data-section={sectionKey(sec)} class={"group" + (sec.progress ? " progress" : "")}>
               {sec.title && <h2>{sec.title}<span class="count">{String(discCount(sec.items))}</span></h2>}
               <div class="cards" role="list">
                 {sec.items.flatMap((it) => (isGroup(it)
