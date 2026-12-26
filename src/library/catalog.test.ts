@@ -18,7 +18,7 @@ function disc(over: Partial<Disc>): Disc {
   };
 }
 
-const prefs: Prefs = { sort: "title" };
+const prefs: Prefs = { sort: "title", hideWatched: false };
 const movies: Tab = { library: "Movies" };
 const favorites: Tab = { favorites: true };
 
@@ -88,6 +88,20 @@ describe("sorting and filtering", () => {
 });
 
 describe("layout", () => {
+  it("hides the watched discs when asked, but not from a search, a disc in progress or a season not all seen", () => {
+    const hide: Prefs = { sort: "title", hideWatched: true };
+    const seen = disc({ title: "Seen", watched: true });
+    const again = disc({ title: "Again", watched: true, resume: { time: 100, pct: 5 } });
+    const s1 = disc({ title: "Show - Season 1 Disc 1", watched: true });
+    const s2 = disc({ title: "Show - Season 1 Disc 2" });
+    const titles = (l: ReturnType<typeof layout>) => l.sections.flatMap((s) => s.items).map((it) => isGroup(it) ? it.key : it.title);
+    const l = layout([seen, again, s1, s2, disc({ title: "New" })], movies, hide, "", {});
+    expect(titles(l)).not.toContain("Seen");
+    expect(titles(l)).toContain("Again");
+    expect(l.count).toBe("4 discs");
+    expect(titles(layout([seen], movies, hide, "seen", {}))).toEqual(["Seen"]);
+    expect(layout([seen], movies, hide, "", {}).empty).toBe("all-watched");
+  });
   it("puts discs in progress first, and shows the watched ones too", () => {
     const going = disc({ title: "Going", resume: { time: 100, pct: 5 } });
     const seen = disc({ title: "Seen", watched: true });

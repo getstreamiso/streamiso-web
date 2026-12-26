@@ -8,6 +8,8 @@ import { t, tn } from "../shared/i18n";
 
 export interface Prefs {
   sort: SortKey;
+  /** Leave out the discs marked as watched (or listened), but not from a search. */
+  hideWatched: boolean;
 }
 
 /** What the bar on top shows: the favorites, or one library (by its name). */
@@ -202,7 +204,19 @@ export function discTags(aliases: Record<string, string>, d: Disc): string[] {
 /** The discs that match the search, in the chosen order. */
 export function visibleList(discs: Disc[], prefs: Prefs, filter: string, aliases: Record<string, string>): Disc[] {
   const q = filter.trim().toLowerCase();
+  // A season with a disc still to watch keeps all of its discs, so its card stays whole.
+  const unseenSeason: Record<string, boolean> = {};
+  if (prefs.hideWatched && !q) {
+    for (const d of discs) {
+      const s = seasonOf(d);
+      if (s && !d.watched) unseenSeason[s.key] = true;
+    }
+  }
   const list = discs.filter((d) => {
+    if (prefs.hideWatched && !q && d.watched && !d.resume) {
+      const s = seasonOf(d);
+      if (!s || !unseenSeason[s.key]) return false;
+    }
     if (q) {
       const hay = (d.title + " " + (d.sort_title || "") + " " + (d.artist || "") + " " +
         d.genres.concat(discTags(aliases, d)).join(" ")).toLowerCase();
@@ -273,7 +287,7 @@ export interface Layout {
   /** How many discs the tab (or the search) holds. */
   count: string;
   /** Shown when no card is: why. */
-  empty: "none" | "no-favorites" | "no-match" | null;
+  empty: "none" | "no-favorites" | "no-match" | "all-watched" | null;
 }
 
 /**
@@ -309,5 +323,6 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   let empty: Layout["empty"] = null;
   if (searching && !list.length) empty = "no-match";
   else if (!pool.length) empty = "favorites" in tab ? "no-favorites" : "none";
+  else if (!list.length) empty = "all-watched";
   return { sections, count: list.length ? tn("discs", list.length) : "", empty };
 }

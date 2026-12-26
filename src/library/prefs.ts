@@ -5,10 +5,11 @@ import type { Prefs, SortKey } from "./catalog";
 const KEY = "streamisoPrefs";
 
 export function loadPrefs(): Prefs {
-  const prefs: Prefs = { sort: "title" };
+  const prefs: Prefs = { sort: "title", hideWatched: true };
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || "{}");
     if (p.sort) prefs.sort = p.sort as SortKey;
+    if (typeof p.hideWatched === "boolean") prefs.hideWatched = p.hideWatched;
   } catch {
     /* no localStorage: the defaults */
   }

@@ -506,7 +506,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }  /* only the open wi
 /* the name of the tab, its count and the order */
 .tab-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.125rem; }
 .tab-head h2 { margin: 0; font-size: 1.625rem; }
-.tab-head #sort { background: var(--panel); }
+.tab-head #sort, .tab-head #show-watched { background: var(--panel); }
 
 @media (max-width: 700px) {
   header, main { padding-left: 1rem; padding-right: 1rem; }
