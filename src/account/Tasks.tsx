@@ -29,7 +29,7 @@ export interface Task {
   next: number;
 }
 
-const TASK_NAMES = ["scan", "metadata", "thumbs", "avatars", "cleanup", "backup", "optimize", "updates"] as const;
+const TASK_NAMES = ["scan", "metadata", "thumbs", "avatars", "cleanup", "backup", "optimize", "updates", "activity"] as const;
 type TaskName = (typeof TASK_NAMES)[number];
 const known = (id: string): id is TaskName => (TASK_NAMES as readonly string[]).indexOf(id) !== -1;
 
@@ -76,6 +76,7 @@ export function detailsText(id: string, run: TaskRun): string {
     case "cleanup": return t("task.found.cleanup", { n: n("files"), size: bytes(n("bytes")) });
     case "backup": return String(d.file || "");
     case "optimize": return t("task.found.optimize", { size: bytes(n("bytes")) });
+    case "activity": return t("task.found.activity", { n: n("deleted") });
     case "updates":
       if (!d.latest) return t("task.found.noRelease");
       return d.newer ? t("task.found.newer", { latest: String(d.latest) }) : t("task.found.current", { current: String(d.current) });
