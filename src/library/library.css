@@ -61,6 +61,18 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .lookup { display: flex; align-items: flex-end; gap: 0.625rem; }
 .lookup .grow { flex: 1; }
 .group + .group { margin-top: 2.75rem; }
+/* Who is watching now (WatchingNow): a row of the discs open in the player, above the tab's cards */
+.now { margin-bottom: 2rem; }
+.now h3 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+.now-list { display: flex; gap: 0.75rem; overflow-x: auto; scrollbar-width: none; }
+.now-item {
+  display: flex; align-items: center; gap: 0.75rem; flex: none; max-width: 22rem; padding: 0.5rem 1rem 0.5rem 0.5rem;
+  text-align: left; background: var(--panel);
+}
+.now-item:hover { border-color: var(--accent); }
+.now-cover { width: 3rem; height: 4.25rem; object-fit: cover; border-radius: calc(var(--radius) / 2); flex: none; background: var(--panel-2); }
+.now-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.now-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group h2 {
   margin: 0 0 1rem;
   font-size: 1.375rem;
@@ -743,6 +755,10 @@ a.dp-score:hover { text-decoration: underline; }
 .dp-tech dd { margin: 0; }
 .dp-tech ul { list-style: none; margin: 0; padding: 0; }
 .dp-file { margin-top: 1.5rem; word-break: break-all; }
+/* the data sources the page shows data from, as their terms ask (TheTVDB's logo and link) */
+.dp-credit { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+.dp-credit img { display: block; height: 1.25rem; width: auto; }
+.dp-credit a { color: var(--accent); }
 .dp-trailer { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: rgba(0, 0, 0, .9); }
 .dp-trailer iframe { width: min(92vw, 160vh); aspect-ratio: 16 / 9; border: 0; border-radius: 0.75rem; background: #000; }
 .dp-trailer-close { position: absolute; top: 1.125rem; right: 1.5rem; color: #fff; background: rgba(255, 255, 255, .15); font-size: 1.25rem; }

@@ -31,6 +31,7 @@ import { fold, places, settle } from "./unfold";
 import { returnHere } from "../shared/returnTo";
 import { pageTitle } from "../shared/pageTitle";
 import type { Me } from "../shared/session";
+import { WatchingNow } from "./WatchingNow";
 
 interface Data {
   discs: Disc[];
@@ -105,7 +106,8 @@ function splashOf(d: Disc): SplashDisc {
   };
 }
 
-function sectionKey(sec: { progress: boolean; items: Item[] }): string {
+function sectionKey(sec: { progress: boolean; next?: boolean; items: Item[] }): string {
+  if (sec.next) return "next";
   return sec.progress ? "progress" : "kind:" + (isGroup(sec.items[0]) ? "dvd" : sec.items[0].kind);
 }
 
@@ -571,6 +573,7 @@ export function Library({ me }: { me: Me }) {
             </button>
           </div>
         )}
+        {data && !searching && <WatchingNow discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef}>
           {view.sections.map((sec) => (
             <section key={sectionKey(sec)} data-section={sectionKey(sec)} class={"group" + (sec.progress ? " progress" : "")}>

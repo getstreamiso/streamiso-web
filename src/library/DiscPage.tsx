@@ -95,6 +95,7 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
   const [dvd, setDvd] = useState<DiscDetail["dvd"]>(undefined);
   const [langs, setLangs] = useState<{ chosen: DiscLangs; defaults: DiscLangs } | null>(null);
   const [people, setPeople] = useState<PersonRef[]>([]);
+  const [credits, setCredits] = useState<string[]>([]);
   const [trailer, setTrailer] = useState(false);
   const playRef = useRef<HTMLButtonElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -110,7 +111,9 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
     setDvd(undefined);
     setLangs(null);
     setPeople([]);
+    setCredits([]);
     api<DiscDetail>("/api/disc/" + d.id).then((x) => {
+      setCredits(x.credits || []);
       setTracks(x.tracks || []);
       setDvd(x.dvd);
       setLangs(x.langs && x.default_langs ? { chosen: x.langs, defaults: x.default_langs } : null);
@@ -299,6 +302,12 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
         <p class="dp-file muted small">
           {d.rel}{d.label ? " · " + t("ed.label", { label: d.label }) : ""} · {formatSize(d.size)}
         </p>
+        {credits.indexOf("tvdb") !== -1 && (
+          <p class="dp-credit muted small">
+            <a href="https://thetvdb.com/" target="_blank" rel="noopener noreferrer"><img src="/static/credits/tvdb.png" alt="TheTVDB" /></a>
+            <span>{t("dp.creditTvdb")} <a href="https://thetvdb.com/" target="_blank" rel="noopener noreferrer">thetvdb.com</a></span>
+          </p>
+        )}
       </div>
 
       {trailer && d.trailer && (

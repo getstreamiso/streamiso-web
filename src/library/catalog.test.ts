@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../shared/types";
-import { collapse, discTags, isGroup, layout, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { collapse, discTags, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { watcherNames } from "./WatchingNow";
+import { speedText } from "../shared/format";
 import type { Prefs, Tab } from "./catalog";
 import { setLang } from "../shared/i18n";
 
@@ -143,5 +145,35 @@ describe("texts", () => {
   it("writes where a disc continues", () => {
     expect(resumeText(disc({ resume: { time: 4990, pct: 50 } }))).toBe("Continue at 1:23:10");
     expect(resumeText(disc({ kind: "cd", resume: { time: 900, pct: 20, track: 7, track_time: 62 } }))).toBe("Continue: track 7 · 1:02");
+  });
+});
+
+describe("up next", () => {
+  it("is the disc after the last one watched, then the next season's first, none while one plays", () => {
+    const s1d1 = disc({ title: "Lost S01 D1", watched: true });
+    const s1d2 = disc({ title: "Lost S01 D2" });
+    const s2d1 = disc({ title: "Lost S02 D1" });
+    expect(nextUp([s2d1, s1d2, s1d1]).map((d) => d.title)).toEqual(["Lost S01 D2"]);
+    expect(nextUp([s1d1, { ...s1d2, watched: true }, s2d1]).map((d) => d.title)).toEqual(["Lost S02 D1"]);
+    expect(nextUp([s1d1, { ...s1d2, resume: { time: 60, pct: 3 } }, s2d1])).toEqual([]);
+    expect(nextUp([s1d2, s2d1])).toEqual([]); // not begun
+    const l = layout([s1d1, s1d2, s2d1, disc({ title: "Heat" })], movies, prefs, "", {});
+    expect(l.sections[0].title).toBe("Up next");
+    expect(l.sections[0].items.map((d) => (d as Disc).title)).toEqual(["Lost S01 D2"]);
+    expect(layout([s1d1, s1d2], movies, prefs, "lost", {}).sections.every((s) => !s.next)).toBe(true);
+  });
+});
+
+describe("watching now", () => {
+  it("names who watches, else who opened the disc", () => {
+    const user = (id: number, name: string) => ({ user: { id, name } });
+    expect(watcherNames({ id: "1", disc: { id: "d", title: "T" }, opened_by: user(1, "Ana"), viewers: [user(2, "Bia"), user(2, "Bia"), user(1, "Ana")] }))
+      .toEqual(["Bia", "Ana"]);
+    expect(watcherNames({ id: "1", disc: { id: "d", title: "T" }, opened_by: user(1, "Ana"), viewers: [] })).toEqual(["Ana"]);
+  });
+  it("spells the speed", () => {
+    expect(speedText(150)).toBe("1.5×");
+    expect(speedText(100)).toBe("1×");
+    expect(speedText(125)).toBe("1.25×");
   });
 });

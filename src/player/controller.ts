@@ -8,6 +8,7 @@ import { answerText, sessionPath } from "../shared/api";
 const SESSION = sessionPath(new URLSearchParams(window.location.search).get("session") || "1");
 import { returnAddress } from "../shared/returnTo";
 import { t } from "../shared/i18n";
+import { speedText } from "../shared/format";
 import type { SplashDisc } from "../shared/DiscSplash";
 import { takeSplash } from "../shared/DiscSplash";
 import type { PlayerInfo, PlayerStatus, Track, TrackChoice } from "../shared/types";
@@ -32,7 +33,7 @@ export interface State {
   /** Keeps the bar steady right after a seek. */
   hold: { time: number; until: number } | null;
   uiOpen: boolean;
-  pop: "audio" | "subs" | "menus" | null;
+  pop: "audio" | "subs" | "menus" | "speed" | null;
   needStart: boolean;
   started: boolean;
   /**
@@ -131,6 +132,7 @@ export class PlayerController {
   private bdOpened = false; // the Blu-ray opening cover was shown once already
   private lastState: string | undefined;
   private polling = false;
+  private discId = ""; // the disc this page plays (see poll)
 
   subscribe(fn: () => void): () => void {
     this.listeners.push(fn);
@@ -380,12 +382,19 @@ export class PlayerController {
     this.closePop();
   }
 
+  /** The playback speed, in percent of the normal one. */
+  pickRate(rate: number): void {
+    this.cmd("rate", rate);
+    this.showToast(t("toast.speed", { speed: speedText(rate) }));
+    this.closePop();
+  }
+
   closePop(): void {
     if (this.s.pop) this.set({ pop: null });
     this.keepUi();
   }
 
-  togglePop(which: "audio" | "subs" | "menus"): void {
+  togglePop(which: "audio" | "subs" | "menus" | "speed"): void {
     const open = this.s.pop === which;
     this.closePop();
     if (!open) {
@@ -397,7 +406,7 @@ export class PlayerController {
   private onDocumentClick(e: MouseEvent): void {
     if (!this.s.pop) return;
     const t = e.target as HTMLElement;
-    if (t.closest && (t.closest(".pop") || t.closest("#audio") || t.closest("#subs") || t.closest("#dvdmenu"))) return;
+    if (t.closest && (t.closest(".pop") || t.closest("#audio") || t.closest("#subs") || t.closest("#dvdmenu") || t.closest("#speed"))) return;
     this.closePop();
   }
 
@@ -428,6 +437,12 @@ export class PlayerController {
         return;
       }
       if (st.state === "offline") return;
+      // the next disc, opened by itself when this one ended: the page starts again for it
+      if (st.disc && this.discId && st.disc !== this.discId) {
+        location.reload();
+        return;
+      }
+      if (st.disc) this.discId = st.disc;
       if (!this.ready && !this.infoLoaded) { // not ready before knowing whether to jump first
         this.applyStatus(st);
         return;
