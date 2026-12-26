@@ -180,3 +180,6 @@ button.danger { color: #ff8a80; }
 
 /* A field's explanation, under it */
 .acc-hint { display: block; margin: 0.25rem 0 0.5rem; font-weight: normal; }
+
+/* the libraries an account sees: right under their title */
+.panel label + .acc-kinds { margin-top: 0; }
