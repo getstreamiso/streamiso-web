@@ -231,11 +231,11 @@ function JellyfinFields({ values, set }: { values: SettingsValues; set(change: P
 }
 
 /** The parts of the settings, a section of the account page each. */
-export const SETTINGS_SECTIONS = ["libraries", "sources", "video", "dvd", "access", "jellyfin"] as const;
+export const SETTINGS_SECTIONS = ["libraries", "sources", "playback", "video", "access", "jellyfin"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
-export const SECTION_TITLE: Record<SettingsSection, "set.libraries" | "set.sources" | "set.video" | "set.dvd" | "set.access" | "set.jellyfin"> = {
-  libraries: "set.libraries", sources: "set.sources", video: "set.video", dvd: "set.dvd", access: "set.access", jellyfin: "set.jellyfin",
+export const SECTION_TITLE: Record<SettingsSection, "set.libraries" | "set.sources" | "set.playback" | "set.video" | "set.access" | "set.jellyfin"> = {
+  libraries: "set.libraries", sources: "set.sources", playback: "set.playback", video: "set.video", access: "set.access", jellyfin: "set.jellyfin",
 };
 
 /** The settings: one form, of which only the section chosen shows. It stays on the page while another section
@@ -356,6 +356,22 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       </div>
       </div>
 
+      <div data-section="playback" hidden={section !== "playback"}>
+      <div class="set-grid">
+        <div class="set-field">
+          <label class="check"><input id="set-autoplay_next" type="checkbox" checked={values.autoplay_next}
+            onChange={(e) => set({ autoplay_next: (e.target as HTMLInputElement).checked })} /> {t("field.autoplay_next")}</label>
+          <p class="muted small">{t("set.autoplayHelp")}</p>
+        </div>
+        <Field id="player_sessions" help={t("set.sessionsHelp")}>{number("player_sessions", 1, 8)}</Field>
+      </div>
+      <h4>{t("set.discLanguages")}</h4>
+      <p class="muted small">{t("set.nextDisc")}</p>
+      <div class="set-grid set-grid-3">
+        <DiscLanguages values={values} set={set} />
+      </div>
+      </div>
+
       <div data-section="video" hidden={section !== "video"}>
       <p class="muted small">{t("set.videoIntro")} {t("set.nextDisc")}</p>
       <div class="set-grid">
@@ -369,12 +385,6 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
         </Field>
         <Field id="stream_fps" help={t("set.fpsHelp")}>{number("stream_fps", 10, 60)}</Field>
         <Field id="encoder_threads" help={t("set.threadsHelp")}>{number("encoder_threads", 1, 64)}</Field>
-        <Field id="player_sessions" help={t("set.sessionsHelp")}>{number("player_sessions", 1, 8)}</Field>
-        <div class="set-field">
-          <label class="check"><input id="set-autoplay_next" type="checkbox" checked={values.autoplay_next}
-            onChange={(e) => set({ autoplay_next: (e.target as HTMLInputElement).checked })} /> {t("field.autoplay_next")}</label>
-          <p class="muted small">{t("set.autoplayHelp")}</p>
-        </div>
         <Field id="stream_bitrate" help={t("set.bitrateHelp")}>{number("stream_bitrate", 300, 100000, 100)}</Field>
         <Field id="bluray_bitrate" help={t("set.blurayBitrateHelp")}>{number("bluray_bitrate", 300, 100000, 100)}</Field>
         <Field id="h264_profile" help={t("set.profileHelp")}>
@@ -383,18 +393,11 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
           </select>
         </Field>
         <Field id="stream_keyint" help={t("set.keyintHelp")}>{number("stream_keyint", 0, 600)}</Field>
-      </div>
-      </div>
-
-      <div data-section="dvd" hidden={section !== "dvd"}>
-      <p class="muted small">{t("set.nextDisc")}</p>
-      <Field id="deinterlace" help={t("set.deinterlaceHelp")}>
-        <select id="set-deinterlace" value={values.deinterlace} onChange={(e) => set({ deinterlace: text(e) })}>
-          {answer.choices.deinterlace.map((m) => <option key={m} value={m}>{t(("deint." + m) as "deint.yadif")}</option>)}
-        </select>
-      </Field>
-      <div class="set-grid set-grid-3">
-        <DiscLanguages values={values} set={set} />
+        <Field id="deinterlace" help={t("set.deinterlaceHelp")}>
+          <select id="set-deinterlace" value={values.deinterlace} onChange={(e) => set({ deinterlace: text(e) })}>
+            {answer.choices.deinterlace.map((m) => <option key={m} value={m}>{t(("deint." + m) as "deint.yadif")}</option>)}
+          </select>
+        </Field>
       </div>
       </div>
 
