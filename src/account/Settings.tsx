@@ -305,10 +305,10 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       <div data-section="sources" hidden={section !== "sources"}>
       <p class="muted small">{t("src.intro")}</p>
       <h4>TMDB</h4>
-      <SourceCredit href="https://www.themoviedb.org/" logo="/credits/tmdb.svg" logoAlt="TMDB" text={t("src.creditTmdb")} />
+      <SourceCredit href="https://www.themoviedb.org/" logo="/static/credits/tmdb.svg" logoAlt="TMDB" text={t("src.creditTmdb")} />
       <TmdbFields values={values} set={set} />
       <h4>TVDB</h4>
-      <SourceCredit href="https://thetvdb.com/subscribe" logo="/credits/tvdb.png" logoAlt="TheTVDB" text={t("src.creditTvdb")} />
+      <SourceCredit href="https://thetvdb.com/subscribe" logo="/static/credits/tvdb.png" logoAlt="TheTVDB" text={t("src.creditTvdb")} />
       <Field id="tvdb_key" help={t("set.tvdbKeyHelp")}>
         <input id="set-tvdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.tvdb_key}
           onInput={(e) => set({ tvdb_key: text(e).trim() })} />
