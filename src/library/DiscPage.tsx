@@ -8,6 +8,7 @@ import { api, json } from "../shared/api";
 import { useSave } from "../shared/SaveButton";
 import { fmtTime, formatSize } from "../shared/format";
 import { currentLang, t, tn } from "../shared/i18n";
+import { DiscItem } from "./Cards";
 import type { DiscActions } from "./Cards";
 import { discTags, resumeText, seenLabel } from "./catalog";
 import { Shelf } from "./Shelf";
@@ -15,6 +16,8 @@ import { Icon } from "../shared/icons";
 
 interface Props {
   disc: Disc; // kept fresh by the library after each reload
+  /** the other films of its collection, in the order they came out */
+  collection: Disc[];
   aliases: Record<string, string>;
   actions: DiscActions;
   onClose(): void;
@@ -91,7 +94,7 @@ function given(v: unknown): boolean {
 
 const PLAY = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z" /></svg>;
 
-export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
+export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Props) {
   const [tracks, setTracks] = useState<DiscDetail["tracks"]>(undefined);
   const [dvd, setDvd] = useState<DiscDetail["dvd"]>(undefined);
   const [langs, setLangs] = useState<{ chosen: DiscLangs; defaults: DiscLangs } | null>(null);
@@ -319,6 +322,12 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
       </div>
 
       <div class="dp-below">
+        {collection.length > 0 && d.collection && (
+          <section class="dp-collection">
+            <h2>{t("dp.collection", { name: d.collection.name })}</h2>
+            <div class="cards" role="list">{collection.map((o) => <DiscItem key={o.id} d={o} aliases={aliases} actions={actions} />)}</div>
+          </section>
+        )}
         {people.length > 0 && (
           <Shelf title={t("dp.people")} class="dp-people">
             {people.map((p) => (

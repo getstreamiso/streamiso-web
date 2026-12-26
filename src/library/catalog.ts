@@ -30,11 +30,13 @@ export interface SeasonInfo {
   disc: number | null | undefined;
 }
 
-/** Several discs shown as one card. */
+/** Several discs shown as one card: a season, a film on several discs, or a collection. */
 export interface Group {
   key: string;
   name: string;
   season: number | null;
+  /** a collection's ("Harry Potter"): its films in the order they came out */
+  collection?: boolean;
   discs: Disc[];
 }
 
@@ -128,21 +130,32 @@ export function byDiscNumber(a: Disc, b: Disc): number {
   return num(sa && sa.disc, 9999) - num(sb && sb.disc, 9999) || cmpText(a.title, b.title);
 }
 
+/** The order of a collection's films: by year, then by title. */
+export function byYear(a: Disc, b: Disc): number {
+  return num(a.year, 99999) - num(b.year, 99999) || byDiscNumber(a, b);
+}
+
+/** The card a disc shares with others: its collection's, else its season's (or its film's on several discs). */
+export function groupOf(d: Disc): { key: string; name: string; season: number | null; collection?: boolean } | null {
+  if (d.collection) return { key: "collection:" + d.collection.key, name: d.collection.name, season: null, collection: true };
+  return seasonOf(d);
+}
+
 /**
- * Replaces the discs of a season that appear more than once by a single group, kept at the place of its
- * first disc in the current sort order.
+ * Replaces the discs of a collection or a season that appear more than once by a single group, kept at the place
+ * of its first disc in the current sort order.
  */
 export function collapse(items: Disc[]): Item[] {
   const groups: Record<string, Group> = {};
   for (const d of items) {
-    const s = seasonOf(d);
+    const s = groupOf(d);
     if (!s) continue;
-    (groups[s.key] = groups[s.key] || { key: s.key, name: s.name, season: s.season, discs: [] }).discs.push(d);
+    (groups[s.key] = groups[s.key] || { key: s.key, name: s.name, season: s.season, collection: s.collection, discs: [] }).discs.push(d);
   }
   const out: Item[] = [];
   const placed: Record<string, boolean> = {};
   for (const d of items) {
-    const s = seasonOf(d);
+    const s = groupOf(d);
     const g = s && groups[s.key];
     if (!g || g.discs.length < 2) {
       out.push(d);
@@ -150,10 +163,17 @@ export function collapse(items: Disc[]): Item[] {
     }
     if (placed[g.key]) continue;
     placed[g.key] = true;
-    g.discs.sort(byDiscNumber);
+    g.discs.sort(g.collection ? byYear : byDiscNumber);
     out.push(g);
   }
   return out;
+}
+
+/** The names of the collections the discs show in, for the editor's suggestions. */
+export function collectionNames(discs: Disc[]): string[] {
+  const seen: Record<string, string> = {};
+  for (const d of discs) if (d.collection) seen[d.collection.name.toLowerCase()] = d.collection.name;
+  return Object.keys(seen).map((k) => seen[k]).sort(cmpText);
 }
 
 // ------------------------------------------------------------------------- sorting and filtering

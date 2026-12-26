@@ -25,6 +25,17 @@ export interface Edits {
   disc?: number;
   watched?: boolean;
   cover_fill?: boolean;
+  /** The collection it shows in, instead of TMDB's. */
+  collection?: string;
+  /** In no collection, not even TMDB's. */
+  no_collection?: boolean;
+}
+
+/** A collection ("Harry Potter"): the discs with the same key show as one card. */
+export interface CollectionRef {
+  /** "name:" and the name in lower case (one named in the editor), or "tmdb:" and TMDB's id */
+  key: string;
+  name: string;
 }
 
 /** What was found for a disc, before the user's edits. */
@@ -37,6 +48,8 @@ export interface AutoInfo {
   /** Read from the name, the file name or the volume label; null when none says. */
   season?: number | null;
   disc?: number | null;
+  /** TMDB's collection of the film */
+  collection?: CollectionRef | null;
 }
 
 export interface Disc {
@@ -61,6 +74,8 @@ export interface Disc {
   tmdb_series: number | null;
   season: number | null;
   disc: number | null;
+  /** The collection whose card shows it, with the other discs of the same key. */
+  collection: CollectionRef | null;
   rating: number | null;
   /** With an OMDb key: IMDb's rating (of 10) and votes, Rotten Tomatoes' ("97%") and Metacritic's (of 100), "" for
    * each it lacks. */

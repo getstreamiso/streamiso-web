@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../shared/types";
-import { collapse, discTags, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { collapse, collectionNames, discTags, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
 import { watcherNames } from "./WatchingNow";
 import { speedText } from "../shared/format";
 import type { Prefs, Tab } from "./catalog";
@@ -14,7 +14,7 @@ function disc(over: Partial<Disc>): Disc {
   return {
     id: "d" + n, kind: "dvd", artist: "", track_count: 0, duration: null, title: "Film " + n, sort_title: "Film " + n,
     year: null, genres: [], synopsis: "", watched: false, favorite: false, libraries: ["Movies"], cover_fill: true, resume: null, tmdb_series: null,
-    season: null, disc: null, rating: null, ratings: null, imdb_id: null, backdrop: null, logo: null, trailer: null, age_rating: null, runtime: null, tagline: "",
+    season: null, disc: null, collection: null, rating: null, ratings: null, imdb_id: null, backdrop: null, logo: null, trailer: null, age_rating: null, runtime: null, tagline: "",
     label: "", size: 4.7e9, rel: "film" + n + ".iso", added: n, cover_v: 0,
     custom_cover: false, custom: {}, auto: { title: "", year: null, genres: [], synopsis: "" }, ...over,
   };
@@ -55,6 +55,26 @@ describe("titles", () => {
 });
 
 describe("groups", () => {
+  it("collapses a collection's films into one card, in the order they came out", () => {
+    const hp = { key: "tmdb:1241", name: "Harry Potter" };
+    const a = disc({ title: "Alien" });
+    const p3 = disc({ title: "Prisoner of Azkaban", year: 2004, collection: hp });
+    const p1 = disc({ title: "Philosopher's Stone", year: 2001, collection: hp });
+    const out = collapse([a, p3, p1]);
+    expect(out.length).toBe(2);
+    const g = out[1];
+    expect(isGroup(g) && g.collection && g.name === "Harry Potter" && g.discs.map((d) => d.id)).toEqual([p1.id, p3.id]);
+    // one film of a collection alone keeps its own card
+    expect(collapse([p1])).toEqual([p1]);
+    // a collection wins over the season its discs would be grouped in
+    const s1 = disc({ title: "Show S01 D1", collection: { key: "name:box", name: "Box" } });
+    const s2 = disc({ title: "Show S01 D2", collection: { key: "name:box", name: "Box" } });
+    const s3 = disc({ title: "Other", collection: { key: "name:box", name: "Box" } });
+    const box = collapse([s1, s2, s3]);
+    expect(box.length === 1 && isGroup(box[0]) && box[0].discs.length).toBe(3);
+    expect(collectionNames([p1, p3, s1, a])).toEqual(["Box", "Harry Potter"]);
+  });
+
   it("collapses the discs of a season, in disc order, at the first one's place", () => {
     const a = disc({ title: "Alpha" });
     const d2 = disc({ title: "Friends S01 D2" });
