@@ -20,6 +20,7 @@ export const en = {
   "letters.label": "Go to a letter",
   "genreRows.toggle": "Rows by genre",
   "genreRows.all": "See all",
+  "because.title": "Because you watched {title}",
   "letters.jump": "Go to {l}",
   "seasonHeading": "{name} – Season {n}",
   "seasonShort": "S{n}",

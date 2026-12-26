@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../shared/types";
-import { collapse, collectionNames, discTags, genreRows, GENRE_ROWS_FROM, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { becauseRows, collapse, collectionNames, discTags, genreRows, GENRE_ROWS_FROM, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
 import { watcherNames } from "./WatchingNow";
 import { speedText } from "../shared/format";
 import type { Prefs, Tab } from "./catalog";
@@ -71,6 +71,22 @@ describe("groups", () => {
     expect(shown.sections.filter((s) => s.genre).map((s) => s.title)).toEqual(["Drama", "Comedy"]);
     expect(layout(list, movies, prefs, "", {}).sections.some((s) => s.genre)).toBe(false);
     expect(layout(list, favorites, { ...prefs, genreRows: true }, "", {}).sections.some((s) => s.genre)).toBe(false);
+  });
+
+  it("shows the server's Because you watched rows in a library's tab", () => {
+    const heat = disc({ title: "Heat", watched: true });
+    const recs = [1, 2, 3, 4, 5].map((i) => disc({ title: "Rec " + i }));
+    const other = disc({ title: "Elsewhere", libraries: ["Shows"] });
+    const list = [heat, other, ...recs];
+    const rows = [{ from: heat.id, discs: recs.map((d) => d.id) }, { from: other.id, discs: recs.map((d) => d.id) }];
+    const shown = layout(list, movies, prefs, "", {}, rows).sections.filter((s) => s.because);
+    expect(shown.map((s) => s.title)).toEqual(["Because you watched Heat"]); // the other disc is in another tab
+    expect(shown[0].items).toEqual(recs);
+    // a card the tab does not show (watched, hidden) leaves the row, and too few cards drop it
+    recs[0].watched = recs[1].watched = true;
+    expect(layout(list, movies, { ...prefs, hideWatched: true }, "", {}, rows).sections.some((s) => s.because)).toBe(false);
+    expect(becauseRows(rows, list, list.filter((d) => !d.watched))).toEqual([]);
+    expect(layout(list, movies, prefs, "heat", {}, rows).sections.some((s) => s.because)).toBe(false); // searching
   });
 
   it("tells the letter a title sorts under", () => {
