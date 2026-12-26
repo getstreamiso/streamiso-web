@@ -18,6 +18,7 @@ import type { SettingsSection } from "./Settings";
 import { SECTION_TITLE, Settings, SETTINGS_SECTIONS } from "./Settings";
 import { Tasks } from "./Tasks";
 import { Activity } from "./Activity";
+import { StatsSection } from "./Stats";
 
 function value(e: Event): string {
   return (e.target as HTMLInputElement).value;
@@ -245,12 +246,12 @@ function UsersAndInvites({ me }: { me: Me }) {
 }
 
 /** The sections of the page, in the menu on the left: one's own, then the server's (administrators). */
-type Section = "profile" | "devices" | "users" | "keys" | "activity" | "tasks" | SettingsSection;
+type Section = "profile" | "devices" | "users" | "keys" | "stats" | "activity" | "tasks" | SettingsSection;
 const OWN: Section[] = ["profile", "devices"];
-const SERVER: Section[] = ["users", "keys", ...SETTINGS_SECTIONS, "activity", "tasks"];
+const SERVER: Section[] = ["users", "keys", ...SETTINGS_SECTIONS, "stats", "activity", "tasks"];
 
 const SECTION_ICON: Record<Section, IconName> = {
-  profile: "person", devices: "devices", users: "users", keys: "key", activity: "history", tasks: "schedule",
+  profile: "person", devices: "devices", users: "users", keys: "key", stats: "chart", activity: "history", tasks: "schedule",
   libraries: "libraries", sources: "info", playback: "playback", video: "tune", access: "lock", jellyfin: "link",
 };
 
@@ -261,6 +262,7 @@ function sectionTitle(s: Section): string {
   if (s === "keys") return t("keys.title");
   if (s === "tasks") return t("task.title");
   if (s === "activity") return t("act.title");
+  if (s === "stats") return t("stats.title");
   return t(SECTION_TITLE[s]);
 }
 
@@ -326,6 +328,7 @@ export function Account({ me: first }: { me: Me }) {
           {section === "devices" && <><QuickConnect focus={window.location.hash === "#quickconnect"} onDone={() => setDevices((v) => v + 1)} /><Devices everyone={me.admin} version={devices} /></>}
           {section === "users" && me.admin && <UsersAndInvites me={me} />}
           {section === "keys" && me.admin && <ApiKeys />}
+          {section === "stats" && me.admin && <StatsSection />}
           {section === "activity" && me.admin && <Activity />}
           {section === "tasks" && me.admin && <Tasks />}
           {me.admin && (
