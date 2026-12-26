@@ -88,17 +88,20 @@ describe("sorting and filtering", () => {
 });
 
 describe("layout", () => {
-  it("hides the watched discs when asked, but not from a search, a disc in progress or a season not all seen", () => {
+  it("hides the watched discs when asked, also in a season, but not from a search or a disc in progress", () => {
     const hide: Prefs = { sort: "title", hideWatched: true };
     const seen = disc({ title: "Seen", watched: true });
     const again = disc({ title: "Again", watched: true, resume: { time: 100, pct: 5 } });
     const s1 = disc({ title: "Show - Season 1 Disc 1", watched: true });
     const s2 = disc({ title: "Show - Season 1 Disc 2" });
+    const s3 = disc({ title: "Show - Season 1 Disc 3" });
     const titles = (l: ReturnType<typeof layout>) => l.sections.flatMap((s) => s.items).map((it) => isGroup(it) ? it.key : it.title);
-    const l = layout([seen, again, s1, s2, disc({ title: "New" })], movies, hide, "", {});
+    const l = layout([seen, again, s1, s2, s3, disc({ title: "New" })], movies, hide, "", {});
     expect(titles(l)).not.toContain("Seen");
     expect(titles(l)).toContain("Again");
     expect(l.count).toBe("4 discs");
+    const season = l.sections.flatMap((s) => s.items).find(isGroup);
+    expect(season && season.discs.map((d) => d.title)).toEqual(["Show - Season 1 Disc 2", "Show - Season 1 Disc 3"]);
     expect(titles(layout([seen], movies, hide, "seen", {}))).toEqual(["Seen"]);
     expect(layout([seen], movies, hide, "", {}).empty).toBe("all-watched");
   });
