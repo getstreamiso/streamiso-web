@@ -45,6 +45,7 @@ interface Data {
   libraries: LibraryAnswer["libraries"];
   tmdb: boolean;
   musicbrainz: boolean;
+  because: LibraryAnswer["because"];
 }
 
 const FAVORITES = "favorites";
@@ -118,8 +119,9 @@ function splashOf(d: Disc): SplashDisc {
 /** The fewest cards that bring the A to Z bar. */
 const LETTER_BAR_MIN = 12;
 
-function sectionKey(sec: { progress: boolean; next?: boolean; genre?: string; items: Item[] }): string {
+function sectionKey(sec: { progress: boolean; next?: boolean; genre?: string; because?: string; items: Item[] }): string {
   if (sec.next) return "next";
+  if (sec.because) return "because:" + sec.because;
   if (sec.genre) return "genre:" + sec.genre;
   return sec.progress ? "progress" : "kind:" + (isGroup(sec.items[0]) ? "dvd" : sec.items[0].kind);
 }
@@ -185,7 +187,7 @@ export function Library({ me }: { me: Me }) {
       setLoadFailed(false);
       setData({
         discs: res.discs, genres: res.genres, aliases: res.genre_aliases || {}, folders: res.folders || [],
-        libraries: res.libraries || [], tmdb: !!res.tmdb, musicbrainz: !!res.musicbrainz,
+        libraries: res.libraries || [], tmdb: !!res.tmdb, musicbrainz: !!res.musicbrainz, because: res.because || [],
       });
       hideAppSplash();
     } catch {
@@ -276,11 +278,11 @@ export function Library({ me }: { me: Me }) {
 
   // ------------------------------------------------------------------ what is shown
   const searching = filter.trim() !== "";
-  const view = useMemo(() => layout(discs, tab, prefs, filter, aliases), [discs, activeKey, prefs, filter, aliases]);
+  const view = useMemo(() => layout(discs, tab, prefs, filter, aliases, data ? data.because : []), [data, activeKey, prefs, filter, aliases]);
   const showPlaylists = onPlaylists && !searching;
   // The A to Z bar, sorted by title with enough cards to need it: each letter jumps to the first card of the
   // DVDs and CDs (not of Continue or Next up) that sorts under it.
-  const kindSections = view.sections.filter((s) => !s.progress && !s.next && !s.genre);
+  const kindSections = view.sections.filter((s) => !s.progress && !s.next && !s.genre && !s.because);
   const letters = useMemo(() => letterTargets(kindSections), [view]);
   const letterBar = !!data && !searching && !showPlaylists && prefs.sort === "title" &&
     kindSections.reduce((n, s) => n + s.items.length, 0) >= LETTER_BAR_MIN;
@@ -698,7 +700,13 @@ export function Library({ me }: { me: Me }) {
         )}
         {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef} hidden={showPlaylists}>
-          {view.sections.map((sec) => (sec.genre
+          {view.sections.map((sec) => (sec.because
+            ? (
+              <Shelf key={sectionKey(sec)} title={sec.title} class="genre-row because-row">
+                {sec.items.map((it) => <li key={(it as Disc).id}><DiscItem d={it as Disc} aliases={aliases} actions={actions} /></li>)}
+              </Shelf>
+            )
+            : sec.genre
             ? (
               <Shelf key={sectionKey(sec)} title={sec.title} class="genre-row"
                 more={{ label: t("genreRows.all"), run: () => actions.openGenre(sec.genre as string) }}>

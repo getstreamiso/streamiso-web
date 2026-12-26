@@ -188,6 +188,13 @@ export interface LibraryAnswer {
   /** A contact for MusicBrainz is set: CDs can be searched for ("Search as"). */
   musicbrainz: boolean;
   playing: string | null;
+  /** "Because you watched" rows: the disc played and the discs it recommends, best first. */
+  because: BecauseRow[];
+}
+
+export interface BecauseRow {
+  from: string;
+  discs: string[];
 }
 
 export interface Track {

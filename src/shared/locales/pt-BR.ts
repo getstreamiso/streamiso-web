@@ -22,6 +22,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   "letters.label": "Ir para uma letra",
   "genreRows.toggle": "Fileiras por gênero",
   "genreRows.all": "Ver tudo",
+  "because.title": "Porque você assistiu {title}",
   "letters.jump": "Ir para {l}",
   "seasonHeading": "{name} – Temporada {n}",
   "seasonShort": "T{n}",

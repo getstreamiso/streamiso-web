@@ -2,7 +2,7 @@
 // the texts on the cards. Season and disc numbers must be read as the catalog reads them (ParseSeason and
 // ParseFilmDisc in catalog/internal/domain/titles.go).
 
-import type { Disc } from "../shared/types";
+import type { BecauseRow, Disc } from "../shared/types";
 import { fmtTime } from "../shared/format";
 import { t, tn } from "../shared/i18n";
 
@@ -321,6 +321,8 @@ export interface Section {
   progress: boolean;
   /** a row of a genre (its tag), which runs off the side of the page */
   genre?: string;
+  /** a "Because you watched" row: the id of the disc watched */
+  because?: string;
   /** the next disc of each series begun (see nextUp) */
   next?: boolean;
 }
@@ -384,6 +386,24 @@ export function genreRows(items: Item[], aliases: Record<string, string>): { gen
     }));
 }
 
+/** The fewest cards a "Because you watched" row needs (as the server's). */
+export const BECAUSE_MIN = 4;
+
+/** The server's "Because you watched" rows for a tab: the disc watched is in it, and so are the cards shown. */
+export function becauseRows(rows: BecauseRow[], pool: Disc[], list: Disc[]): { from: Disc; discs: Disc[] }[] {
+  const inPool: Record<string, Disc> = {};
+  for (const d of pool) inPool[d.id] = d;
+  const shown: Record<string, Disc> = {};
+  for (const d of list) shown[d.id] = d;
+  const out: { from: Disc; discs: Disc[] }[] = [];
+  for (const r of rows) {
+    const from = inPool[r.from];
+    const discs = r.discs.map((id) => shown[id]).filter((d) => !!d);
+    if (from && discs.length >= BECAUSE_MIN) out.push({ from, discs });
+  }
+  return out;
+}
+
 export interface Layout {
   sections: Section[];
   /** How many discs the tab (or the search) holds. */
@@ -397,7 +417,8 @@ export interface Layout {
  * belongs to a season also stays in its group's card), then the next disc of each series begun, then one section
  * per kind. A search looks through every library, and leaves the discs in progress where they are.
  */
-export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, aliases: Record<string, string>): Layout {
+export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, aliases: Record<string, string>,
+  because: BecauseRow[] = []): Layout {
   const searching = filter.trim() !== "";
   const pool = searching ? all : tabDiscs(all, tab);
   const list = visibleList(pool, prefs, filter, aliases);
@@ -421,10 +442,13 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   // DVDs and CDs are not mixed. Headings only matter when both exist, or under the "Continue" section.
   const kinds: Record<string, boolean> = {};
   for (const d of list) kinds[d.kind] = true;
+  // then "Because you watched", in a library's tab
+  const recs = !searching && "library" in tab ? becauseRows(because, pool, list) : [];
+  for (const r of recs) sections.push({ title: t("because.title", { title: r.from.title }), items: r.discs, progress: false, because: r.from.id });
   // then rows of the most common genres, in a library's tab
   const rows = !searching && prefs.genreRows && "library" in tab ? genreRows(collapse(rest), aliases) : [];
   for (const r of rows) sections.push({ title: r.genre, items: r.discs, progress: false, genre: r.genre });
-  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0 || rows.length > 0;
+  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0 || recs.length > 0 || rows.length > 0;
   for (const [kind, heading] of [["dvd", t("dvds")], ["cd", t("musicCds")]] as const) {
     const items = collapse(rest.filter((d) => d.kind === kind));
     if (items.length) sections.push({ title: showHeadings ? heading : "", items, progress: false });
