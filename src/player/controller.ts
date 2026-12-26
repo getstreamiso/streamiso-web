@@ -5,13 +5,26 @@
 import { answerText, sessionPath } from "../shared/api";
 
 // The session the page plays: /player?session=<id>, as POST /api/play/<disc> answers.
-const SESSION = sessionPath(new URLSearchParams(window.location.search).get("session") || "1");
+const SESSION_ID = new URLSearchParams(window.location.search).get("session") || "1";
+const SESSION = sessionPath(SESSION_ID);
+
+// Whether this tab opened the disc (the library marked it): else it joined someone's session through the invitation
+// (its player page), and leaving or starting the page never stops or starts the disc for the others.
+function openedHere(): boolean {
+  try {
+    return sessionStorage.getItem("streamisoPlaying") === SESSION_ID;
+  } catch {
+    return true; // no sessionStorage: as before there was joining, the page stops what it plays
+  }
+}
 import { returnAddress } from "../shared/returnTo";
 import { t } from "../shared/i18n";
 import { speedText } from "../shared/format";
 import type { SplashDisc } from "../shared/DiscSplash";
 import { takeSplash } from "../shared/DiscSplash";
 import type { PlayerInfo, PlayerStatus, Track, TrackChoice } from "../shared/types";
+import type { Group, GroupMessage } from "./together";
+import { inviteLink, mergeMessages } from "./together";
 
 export interface State {
   title: string;
@@ -52,6 +65,22 @@ export interface State {
   /** The floating menu pad: the viewer's choice (null: none yet), and where it was dragged to (null: its corner). */
   navPadPref: boolean | null;
   navPadPos: NavPadPos | null;
+  /** Watching together: the session's group (null until it came), its messages, and the panel. */
+  group: Group | null;
+  messages: GroupMessage[];
+  groupOpen: boolean;
+  /** Messages that came while the panel was closed. */
+  unread: number;
+  /** Reactions floating up the picture, and the newest messages shown briefly while the panel is closed. */
+  floats: Float[];
+  notes: GroupMessage[];
+}
+
+export interface Float {
+  key: number;
+  emoji: string;
+  /** Where it rises, in percent of the width. */
+  left: number;
 }
 
 export interface NavPadPos {
@@ -91,8 +120,8 @@ interface Answer<T> {
   body: T;
 }
 
-async function call<T>(path: string, body?: unknown): Promise<Answer<T>> {
-  const opts: RequestInit = { method: body === undefined ? "GET" : "POST", headers: {} };
+async function call<T>(path: string, body?: unknown, method?: string): Promise<Answer<T>> {
+  const opts: RequestInit = { method: method || (body === undefined ? "GET" : "POST"), headers: {} };
   if (body !== undefined) {
     (opts.headers as Record<string, string>)["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
@@ -112,6 +141,7 @@ export class PlayerController {
     loadingDone: false, toast: "", toastShown: false, fsSupported: false, fullscreen: false, unlock: false,
     navPadPref: readStored("streamisoNavPad") === "on" ? true : readStored("streamisoNavPad") === "off" ? false : null,
     navPadPos: storedPadPos(),
+    group: null, messages: [], groupOpen: false, unread: 0, floats: [], notes: [],
   };
 
   private listeners: (() => void)[] = [];
@@ -133,6 +163,10 @@ export class PlayerController {
   private lastState: string | undefined;
   private polling = false;
   private discId = ""; // the disc this page plays (see poll)
+  private joined = !openedHere();
+  private groupPolling = false;
+  private floatKey = 0;
+  private toldControl: boolean | null = null; // what the stream page was last told (see tellControl)
 
   subscribe(fn: () => void): () => void {
     this.listeners.push(fn);
@@ -150,6 +184,8 @@ export class PlayerController {
     b.toggle("bluray", this.s.bluray);
     b.toggle("unlock", this.s.unlock);
     b.toggle("nofs", !this.s.fsSupported);
+    b.toggle("readonly", !!this.s.group && !this.s.group.can_control);
+    b.toggle("group-open", this.s.groupOpen);
     for (const l of this.listeners) l();
   }
 
@@ -213,6 +249,120 @@ export class PlayerController {
     });
     this.poll();
     setInterval(() => this.poll(), 1000);
+    this.pollGroup();
+    setInterval(() => this.pollGroup(), 2000);
+  }
+
+  // ------------------------------------------------------------------ watching together
+  private pollGroup(): void {
+    if (this.groupPolling || document.hidden) return;
+    this.groupPolling = true;
+    const first = !this.s.group;
+    const after = this.s.group ? this.s.group.last : 0;
+    call<Group>(SESSION + "/group" + (after ? "?after=" + after : "")).then((r) => {
+      this.groupPolling = false;
+      if (r.ok) this.applyGroup(r.body, first);
+    }, () => {
+      this.groupPolling = false;
+    });
+  }
+
+  private applyGroup(g: Group, first: boolean): void {
+    const fresh = first ? [] : g.messages.filter((m) => !this.s.messages.some((k) => k.id === m.id));
+    // A group that started over (another disc, or stopped): its ids go on, so nothing kept is lost by mistake.
+    const change: Partial<State> = { group: g, messages: mergeMessages(this.s.messages, g.messages) };
+    const texts = fresh.filter((m) => m.text !== null);
+    if (texts.length && !this.s.groupOpen) {
+      change.unread = this.s.unread + texts.length;
+      change.notes = this.s.notes.concat(texts).slice(-3);
+      for (const m of texts) setTimeout(() => this.set({ notes: this.s.notes.filter((n) => n.id !== m.id) }), 6000);
+    }
+    this.set(change);
+    for (const m of fresh) if (m.reaction) this.float(m.reaction);
+    this.tellControl();
+  }
+
+  /** The stream page sends a disc menu's keys straight to the player only for a viewer who controls the session. */
+  private tellControl(): void {
+    const allowed = !this.s.group || this.s.group.can_control;
+    if (allowed === this.toldControl) return;
+    this.toldControl = allowed;
+    try {
+      this.frame?.contentWindow?.postMessage({ streamiso: true, type: "control", allowed }, "*");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** The stream page loaded (again): it starts out letting the keys through. */
+  frameLoaded(): void {
+    this.toldControl = null;
+    this.tellControl();
+    this.refocusVideo();
+  }
+
+  private float(emoji: string): void {
+    const f: Float = { key: ++this.floatKey, emoji, left: 8 + Math.random() * 30 };
+    this.set({ floats: this.s.floats.concat(f).slice(-24) });
+    setTimeout(() => this.set({ floats: this.s.floats.filter((x) => x.key !== f.key) }), 3200);
+  }
+
+  toggleGroup(): void {
+    const open = !this.s.groupOpen;
+    this.set({ groupOpen: open, unread: open ? 0 : this.s.unread, notes: open ? [] : this.s.notes });
+    if (open) clearTimeout(this.hideTimer);
+    else {
+      this.keepUi();
+      this.refocusVideo();
+    }
+  }
+
+  /** A chat message: true once sent, so the field can be emptied. */
+  say(text: string): Promise<boolean> {
+    const clean = text.trim();
+    if (!clean) return Promise.resolve(false);
+    return this.sendChat({ text: clean });
+  }
+
+  react(emoji: string): void {
+    this.sendChat({ reaction: emoji });
+  }
+
+  private sendChat(body: { text?: string; reaction?: string }): Promise<boolean> {
+    return call<{ error?: string; code?: string }>(SESSION + "/chat", body).then((r) => {
+      if (!r.ok) this.showToast(answerText(r.body) || t("toast.commandFailed"));
+      this.pollGroup();
+      return r.ok;
+    }, () => {
+      this.showToast(t("toast.connectionLost"));
+      return false;
+    });
+  }
+
+  /** Who may control the session: everyone watching, or the opener and the users named. */
+  setControl(everyone: boolean, users: number[]): void {
+    call<Group & { error?: string; code?: string }>(SESSION + "/control", { everyone, users }, "PUT").then((r) => {
+      if (!r.ok) {
+        this.showToast(answerText(r.body) || t("toast.commandFailed"));
+        return;
+      }
+      this.set({ group: { ...r.body, messages: [], last: this.s.group ? this.s.group.last : r.body.last } });
+      this.tellControl();
+    }, () => this.showToast(t("toast.connectionLost")));
+  }
+
+  inviteLink(): string {
+    return inviteLink(window.location.origin, SESSION_ID);
+  }
+
+  copyInvite(): void {
+    const link = this.inviteLink();
+    const done = () => this.showToast(t("grp.inviteCopied"));
+    try {
+      navigator.clipboard.writeText(link).then(done, () => this.showToast(link));
+    } catch {
+      this.showToast(link); // no clipboard (a page over plain http): the link to copy by hand
+    }
   }
 
   // ------------------------------------------------------------------ show / hide the controls
@@ -222,7 +372,7 @@ export class PlayerController {
   private scheduleHide(): void {
     clearTimeout(this.hideTimer);
     const paused = this.s.status && this.s.status.state === "paused";
-    if (!paused && !this.pointerOnUi && !this.s.pop && !this.s.dragging) {
+    if (!paused && !this.pointerOnUi && !this.s.pop && !this.s.dragging && !this.s.groupOpen) {
       this.hideTimer = window.setTimeout(() => this.hideUi(), 5000);
     }
   }
@@ -238,7 +388,7 @@ export class PlayerController {
 
   private hideUi(): void {
     if (this.s.kind === "cd") return; // nothing to look at behind the bar
-    if (this.pointerOnUi || this.s.pop || this.s.dragging) return;
+    if (this.pointerOnUi || this.s.pop || this.s.dragging || this.s.groupOpen) return;
     if (this.s.status && this.s.status.state === "paused") return;
     this.set({ uiOpen: false });
   }
@@ -269,7 +419,7 @@ export class PlayerController {
   showToast(text: string): void {
     this.set({ toast: text, toastShown: true });
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.set({ toastShown: false }), 1600);
+    this.toastTimer = window.setTimeout(() => this.set({ toastShown: false }), text.length > 40 ? 3500 : 1600);
   }
 
   cmd(action: string, value?: unknown): Promise<unknown> {
@@ -520,7 +670,8 @@ export class PlayerController {
     } catch {
       /* ignore */
     }
-    this.cmd("start");
+    // Someone who joined only turns the sound on for themselves: whoever opened the disc started it (or paused it).
+    if (!this.joined) this.cmd("start");
   }
 
   private revealIfReady(): void {
@@ -583,14 +734,18 @@ export class PlayerController {
   }
 
   // ------------------------------------------------------------------ leaving
-  /** Back: stops the disc and returns to the library. */
+  /** Back: stops the disc this tab opened and returns to the library. Someone who joined leaves it playing. */
   goBack(): void {
+    const go = () => location.replace(returnAddress());
+    if (this.joined) {
+      go();
+      return;
+    }
     try {
       sessionStorage.removeItem("streamisoPlaying");
     } catch {
       /* ignore */
     }
-    const go = () => location.replace(returnAddress());
     fetch(SESSION + "/stop", { method: "POST" }).then(go, go);
   }
 
@@ -647,6 +802,7 @@ export class PlayerController {
     }
     switch (e.key) {
       case " ": case "k": this.showUi(); this.togglePlay(); break;
+      case "c": this.toggleGroup(); break;
       case "ArrowLeft": this.showUi(); this.skip(-10); break;
       case "ArrowRight": this.showUi(); this.skip(10); break;
       case "ArrowUp": this.setVolume(this.s.volume + 5); break;

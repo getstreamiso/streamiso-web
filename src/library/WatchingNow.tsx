@@ -1,7 +1,8 @@
 // Who is watching now: the discs open in the player's sessions, with who watches them (or who opened them), above
-// the library's tab. Only discs this user's libraries hold show; a click opens the disc's page.
+// the library's tab. Only discs this user's libraries hold show; a click joins the session (watching together).
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../shared/api";
+import { returnHere } from "../shared/returnTo";
 import { t } from "../shared/i18n";
 import type { Disc } from "../shared/types";
 
@@ -23,7 +24,13 @@ export function watcherNames(s: SessionView): string[] {
   return names;
 }
 
-export function WatchingNow({ discs, onOpen }: { discs: Disc[]; onOpen(d: Disc): void }) {
+/** Joins a session: its player page, which leaves the disc playing for the others when it is left. */
+function join(s: SessionView): void {
+  returnHere();
+  window.location.href = "/player?session=" + encodeURIComponent(s.id);
+}
+
+export function WatchingNow({ discs }: { discs: Disc[] }) {
   const [sessions, setSessions] = useState<SessionView[]>([]);
   useEffect(() => {
     let gone = false;
@@ -53,7 +60,7 @@ export function WatchingNow({ discs, onOpen }: { discs: Disc[]; onOpen(d: Disc):
       <h3>{t("section.watchingNow")}</h3>
       <div class="now-list" role="list">
         {shown.map(({ s, d, title }) => (
-          <button key={s.id} type="button" role="listitem" class="now-item" onClick={() => onOpen(d)}>
+          <button key={s.id} type="button" role="listitem" class="now-item" title={t("now.join", { title })} onClick={() => join(s)}>
             <img class="now-cover" src={"/api/cover/" + d.id + "?v=" + d.cover_v} alt="" loading="lazy" />
             <span class="now-text">
               <span class="now-title">{title}</span>
