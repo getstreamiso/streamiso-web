@@ -6,7 +6,11 @@ import { t } from "../shared/i18n";
 
 const ARROW = (d: string) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d={d} /></svg>;
 
-export function Shelf({ title, class: cls, children }: { title: string; class?: string; children: ComponentChildren }) {
+export function Shelf({ title, class: cls, more, children }: {
+  title: string; class?: string; children: ComponentChildren;
+  /** a link after the heading: "See all" */
+  more?: { label: string; run(): void };
+}) {
   const row = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: true });
 
@@ -45,7 +49,7 @@ export function Shelf({ title, class: cls, children }: { title: string; class?: 
   return (
     <section class={"shelf" + (cls ? " " + cls : "")}>
       <div class="shelf-head">
-        <h2>{title}</h2>
+        <h2>{title}{more && <button type="button" class="shelf-more" onClick={more.run}>{more.label}</button>}</h2>
         {!(ends.start && ends.end) && (
           <span class="shelf-arrows">
             <button type="button" class="icon" tabIndex={-1} disabled={ends.start} aria-label={t("shelf.back")} title={t("shelf.back")}

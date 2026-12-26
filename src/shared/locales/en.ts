@@ -18,6 +18,8 @@ export const en = {
   "season": "Season {n}",
   "collection": "Collection",
   "letters.label": "Go to a letter",
+  "genreRows.toggle": "Rows by genre",
+  "genreRows.all": "See all",
   "letters.jump": "Go to {l}",
   "seasonHeading": "{name} – Season {n}",
   "seasonShort": "S{n}",
