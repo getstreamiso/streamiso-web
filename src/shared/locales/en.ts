@@ -285,6 +285,7 @@ export const en = {
   "next": "Next",
   "back": "Back",
   "saving": "Saving…",
+  "saved": "Saved",
   "acc.name": "Name",
   "acc.password": "Password",
   "acc.confirm": "Repeat the password",

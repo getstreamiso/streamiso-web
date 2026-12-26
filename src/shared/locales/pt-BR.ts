@@ -286,6 +286,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   "next": "Avançar",
   "back": "Voltar",
   "saving": "Salvando…",
+  "saved": "Salvo",
   "acc.name": "Nome",
   "acc.password": "Senha",
   "acc.confirm": "Repita a senha",
