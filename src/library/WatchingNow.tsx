@@ -1,10 +1,11 @@
 // Who is watching now: the discs open in the player's sessions, with who watches them (or who opened them), above
 // the library's tab. Only discs this user's libraries hold show; a click joins the session when watching together is
-// on in it, else opens the disc's page.
+// on in it, else opens the disc's page. The button beside each opens the session's phone remote.
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../shared/api";
 import { returnHere } from "../shared/returnTo";
 import { t } from "../shared/i18n";
+import { remoteLink } from "../player/phoneRemote";
 import type { Disc } from "../shared/types";
 
 interface Person { user: { id: number; name: string } }
@@ -62,13 +63,18 @@ export function WatchingNow({ discs, onOpen }: { discs: Disc[]; onOpen(d: Disc):
       <h3>{t("section.watchingNow")}</h3>
       <div class="now-list" role="list">
         {shown.map(({ s, d, title }) => (
-          <button key={s.id} type="button" role="listitem" class="now-item" title={s.together ? t("now.join", { title }) : undefined} onClick={() => (s.together ? join(s) : onOpen(d))}>
-            <img class="now-cover" src={"/api/cover/" + d.id + "?v=" + d.cover_v} alt="" loading="lazy" />
-            <span class="now-text">
-              <span class="now-title">{title}</span>
-              <span class="muted small">{watcherNames(s).join(", ")}</span>
-            </span>
-          </button>
+          <div key={s.id} role="listitem" class="now-entry">
+            <button type="button" class="now-item" title={s.together ? t("now.join", { title }) : undefined} onClick={() => (s.together ? join(s) : onOpen(d))}>
+              <img class="now-cover" src={"/api/cover/" + d.id + "?v=" + d.cover_v} alt="" loading="lazy" />
+              <span class="now-text">
+                <span class="now-title">{title}</span>
+                <span class="muted small">{watcherNames(s).join(", ")}</span>
+              </span>
+            </button>
+            <a class="now-remote" href={remoteLink(s.id)} title={t("now.remote", { title })} aria-label={t("now.remote", { title })}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15 1H9a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3zm-3 2.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM10 13h1.5v1.5H10zm2.5 0H14v1.5h-1.5zM10 16h1.5v1.5H10zm2.5 0H14v1.5h-1.5zM10 19h4v1.5h-4z" /></svg>
+            </a>
+          </div>
         ))}
       </div>
     </section>

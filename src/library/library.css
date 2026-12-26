@@ -70,6 +70,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   text-align: left; background: var(--panel);
 }
 .now-item:hover { border-color: var(--accent); }
+.now-entry { display: flex; flex: none; align-items: stretch; gap: 0.25rem; }
+.now-remote { display: flex; align-items: center; justify-content: center; width: 2.75rem; border: 2px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
+.now-remote:hover, .now-remote:focus { color: var(--accent); border-color: var(--accent); outline: none; }
 .now-cover { width: 3rem; height: 4.25rem; object-fit: cover; border-radius: calc(var(--radius) / 2); flex: none; background: var(--panel-2); }
 .now-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .now-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
