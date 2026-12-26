@@ -15,7 +15,7 @@ Its image, `ghcr.io/getstreamiso/streamiso-web`, holds only the bundle, in `/dis
 | `src/library` | The library page |
 | `src/account` | The account pages, one bundle (`account.html`): `/setup` (the first run), `/login`, and `/account` (one's profile and, for an administrator, the users) |
 | `src/player` | The player page |
-| `public` | Copied as is: icons, logo, the web app manifest |
+| `public` | Copied as is: icons, logo, the web app manifest, and in `credits/` the logos of TMDB and TheTVDB, which their terms ask apps to show (their owners' marks, used as those terms allow) |
 
 **Library.** The rules are in `catalog.ts`, with no DOM: seasons and films on several discs (read as the catalog
 reads them, see the server's `catalog/internal/domain/titles.go`), sorting, filtering, genre tags, and how the library is laid out
