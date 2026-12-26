@@ -225,6 +225,12 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
             {facts.map((f, i) => <span key={i}>{f}</span>)}
             {d.age_rating && <span class="dp-age" title={t("dp.ageRating")}>{d.age_rating}</span>}
             {typeof d.rating === "number" && d.rating > 0 && <span class="dp-rating" title={t("dp.rating")}>★ {d.rating.toFixed(1)}</span>}
+            {d.ratings?.imdb && (d.imdb_id
+              ? <a class="dp-score imdb" href={"https://www.imdb.com/title/" + d.imdb_id + "/"} target="_blank" rel="noopener noreferrer"
+                  title={t("dp.imdb", { votes: d.ratings.imdb_votes || "?" })}>IMDb {d.ratings.imdb}</a>
+              : <span class="dp-score imdb" title={t("dp.imdb", { votes: d.ratings.imdb_votes || "?" })}>IMDb {d.ratings.imdb}</span>)}
+            {d.ratings?.rotten_tomatoes && <span class="dp-score" title={t("dp.rottenTomatoes")}>🍅 {d.ratings.rotten_tomatoes}</span>}
+            {d.ratings?.metacritic && <span class="dp-score" title={t("dp.metacritic")}>Metacritic {d.ratings.metacritic}</span>}
             <span class="dp-kind">{cd ? "CD" : d.format === "bluray" ? "Blu-ray" : "DVD"}</span>
             {d.watched && <span class="dp-seen">✓ {seenLabel(d)}</span>}
           </p>

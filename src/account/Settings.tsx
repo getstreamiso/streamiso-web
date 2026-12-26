@@ -17,6 +17,7 @@ export interface SettingsValues {
   tvdb_key: string;
   tvdb_pin: string;
   fanart_key: string;
+  omdb_key: string;
   stream_resolution: string;
   bluray_resolution: string;
   stream_fps: number;
@@ -224,6 +225,10 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
         <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
           onInput={(e) => set({ musicbrainz_contact: text(e) })} />
+      </Field>
+      <Field id="omdb_key" help={t("set.omdbKeyHelp")}>
+        <input id="set-omdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.omdb_key}
+          onInput={(e) => set({ omdb_key: text(e).trim() })} />
       </Field>
       <h4>{t("set.avatarsTitle")}</h4>
       <p class="muted small">{t("set.avatarsIntro")}</p>

@@ -62,7 +62,11 @@ export interface Disc {
   season: number | null;
   disc: number | null;
   rating: number | null;
-  /** The disc page's extras, from TMDB: the backdrop and logo (addresses), the trailer (a YouTube key), the age
+  /** With an OMDb key: IMDb's rating (of 10) and votes, Rotten Tomatoes' ("97%") and Metacritic's (of 100), "" for
+   * each it lacks. */
+  ratings: { imdb: string; imdb_votes: string; rotten_tomatoes: string; metacritic: string } | null;
+  imdb_id: string | null;
+  /** The disc page's extras, from TMDB (the logo from fanart.tv first): the backdrop and logo (addresses), the trailer (a YouTube key), the age
    * rating, the runtime (minutes) and the tagline. */
   backdrop: string | null;
   logo: string | null;
