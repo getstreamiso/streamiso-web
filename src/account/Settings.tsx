@@ -26,6 +26,7 @@ export interface SettingsValues {
   stream_bitrate: number;
   bluray_bitrate: number;
   encoder_threads: number;
+  player_sessions: number;
   stream_keyint: number;
   h264_profile: string;
   deinterlace: string;
@@ -265,7 +266,7 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
   }
 
   const set = (change: Partial<SettingsValues>) => setValues({ ...values, ...change });
-  const number = (id: "stream_fps" | "stream_bitrate" | "bluray_bitrate" | "encoder_threads" | "stream_keyint",
+  const number = (id: "stream_fps" | "stream_bitrate" | "bluray_bitrate" | "encoder_threads" | "player_sessions" | "stream_keyint",
     min: number, max: number, step = 1) => (
     <input id={"set-" + id} type="number" required min={min} max={max} step={step} value={values[id]}
       onInput={(e) => set({ [id]: Number(text(e)) })} />
@@ -367,6 +368,7 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
         </Field>
         <Field id="stream_fps" help={t("set.fpsHelp")}>{number("stream_fps", 10, 60)}</Field>
         <Field id="encoder_threads" help={t("set.threadsHelp")}>{number("encoder_threads", 1, 64)}</Field>
+        <Field id="player_sessions" help={t("set.sessionsHelp")}>{number("player_sessions", 1, 8)}</Field>
         <Field id="stream_bitrate" help={t("set.bitrateHelp")}>{number("stream_bitrate", 300, 100000, 100)}</Field>
         <Field id="bluray_bitrate" help={t("set.blurayBitrateHelp")}>{number("bluray_bitrate", 300, 100000, 100)}</Field>
         <Field id="h264_profile" help={t("set.profileHelp")}>
