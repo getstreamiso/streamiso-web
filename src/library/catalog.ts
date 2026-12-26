@@ -169,6 +169,33 @@ export function collapse(items: Disc[]): Item[] {
   return out;
 }
 
+// ------------------------------------------------------------------------- browse by letter
+
+/** The letters of the A to Z bar: A to Z, then "#" for a title that starts with anything else. */
+export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".split("");
+
+/** The letter a title sorts under: its first letter without accents ("Édith" → "E"), or "#". */
+export function letterOf(title: string): string {
+  const c = (title || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase();
+  return c >= "A" && c <= "Z" ? c : "#";
+}
+
+/** The letter a card sorts under by title: a disc's sort title, or a group's first disc in that order. */
+export function itemLetter(item: Item): string {
+  const discs = isGroup(item) ? item.discs.slice().sort(byTitle) : [item];
+  return letterOf(discs[0].sort_title || discs[0].title);
+}
+
+/** For each letter, the first card of the sections (in their order) that sorts under it. */
+export function letterTargets(sections: { items: Item[] }[]): Record<string, Item> {
+  const out: Record<string, Item> = {};
+  for (const sec of sections) for (const it of sec.items) {
+    const l = itemLetter(it);
+    if (!out[l]) out[l] = it;
+  }
+  return out;
+}
+
 /** The names of the collections the discs show in, for the editor's suggestions. */
 export function collectionNames(discs: Disc[]): string[] {
   const seen: Record<string, string> = {};

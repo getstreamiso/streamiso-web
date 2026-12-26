@@ -17,6 +17,8 @@ export const en = {
   "tracks.other": "{n} tracks",
   "season": "Season {n}",
   "collection": "Collection",
+  "letters.label": "Go to a letter",
+  "letters.jump": "Go to {l}",
   "seasonHeading": "{name} – Season {n}",
   "seasonShort": "S{n}",
   "discShort": "D{n}",

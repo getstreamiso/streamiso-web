@@ -13,7 +13,7 @@ import { Icon, libraryIcon } from "../shared/icons";
 import type { DiscActions } from "./Cards";
 import { DiscItem, discMenu, GroupItem } from "./Cards";
 import type { Item, Prefs, SortKey, Tab } from "./catalog";
-import { byYear, discCount, isGroup, layout } from "./catalog";
+import { byYear, discCount, isGroup, layout, LETTERS, letterTargets } from "./catalog";
 import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
 
@@ -113,6 +113,9 @@ function splashOf(d: Disc): SplashDisc {
     year: d.year, season: d.season, disc: d.disc, coverFill: d.cover_fill, backdrop: d.backdrop, logo: d.logo,
   };
 }
+
+/** The fewest cards that bring the A to Z bar. */
+const LETTER_BAR_MIN = 12;
 
 function sectionKey(sec: { progress: boolean; next?: boolean; items: Item[] }): string {
   if (sec.next) return "next";
@@ -273,6 +276,23 @@ export function Library({ me }: { me: Me }) {
   const searching = filter.trim() !== "";
   const view = useMemo(() => layout(discs, tab, prefs, filter, aliases), [discs, activeKey, prefs, filter, aliases]);
   const showPlaylists = onPlaylists && !searching;
+  // The A to Z bar, sorted by title with enough cards to need it: each letter jumps to the first card of the
+  // DVDs and CDs (not of Continue or Next up) that sorts under it.
+  const kindSections = view.sections.filter((s) => !s.progress && !s.next);
+  const letters = useMemo(() => letterTargets(kindSections), [view]);
+  const letterBar = !!data && !searching && !showPlaylists && prefs.sort === "title" &&
+    kindSections.reduce((n, s) => n + s.items.length, 0) >= LETTER_BAR_MIN;
+  function jumpTo(l: string) {
+    const it = letters[l];
+    if (!it) return;
+    const sec = view.sections.find((s) => !s.progress && !s.next && s.items.indexOf(it) !== -1);
+    const box = sec && gridRef.current?.querySelector('[data-section="' + sectionKey(sec) + '"]');
+    const sel = isGroup(it) ? '[data-group="' + it.key.replace(/["\\]/g, "\\$&") + '"]' : '[data-id="' + it.id + '"]';
+    const card = box?.querySelector<HTMLElement>(sel + " .card");
+    if (!card) return;
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+    focusQuietly(card);
+  }
   const expandedShown = !!expanded && view.sections.some((sec) => sec.items.some((it) => isGroup(it) && it.key === expanded));
 
   // A season no longer shown (filtered out, its discs edited away, another tab) closes.
@@ -527,7 +547,18 @@ export function Library({ me }: { me: Me }) {
         const i = navs.indexOf(t as HTMLElement);
         if (e.key === "ArrowRight" && i < navs.length - 1) navs[i + 1].focus();
         else if (e.key === "ArrowLeft" && i > 0) navs[i - 1].focus();
+        else if (e.key === "ArrowDown") (document.querySelector<HTMLElement>(".letters .letter:not(:disabled)") || gridRef.current?.querySelector<HTMLElement>(".card"))?.focus();
+        return;
+      }
+      // the A to Z bar: left and right along its letters, down to the cards, up to the tab's buttons
+      if (t && t.closest && t.closest(".letters") && e.key && e.key.indexOf("Arrow") === 0) {
+        e.preventDefault();
+        const all = Array.from(document.querySelectorAll<HTMLElement>(".letters .letter:not(:disabled)"));
+        const i = all.indexOf(t as HTMLElement);
+        if (e.key === "ArrowRight" && i < all.length - 1) all[i + 1].focus();
+        else if (e.key === "ArrowLeft" && i > 0) all[i - 1].focus();
         else if (e.key === "ArrowDown") gridRef.current?.querySelector<HTMLElement>(".card")?.focus();
+        else if (e.key === "ArrowUp") document.querySelector<HTMLElement>(".tab-head .nav")?.focus();
         return;
       }
       const itemEl = t && t.closest ? (t.closest(".item") as HTMLElement | null) : null;
@@ -653,6 +684,14 @@ export function Library({ me }: { me: Me }) {
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z" /></svg>
             </button>
           </div>
+        )}
+        {letterBar && (
+          <nav class="letters" aria-label={t("letters.label")}>
+            {LETTERS.map((l) => (
+              <button key={l} type="button" class="letter" disabled={!letters[l]} aria-label={t("letters.jump", { l })}
+                onClick={() => jumpTo(l)}>{l}</button>
+            ))}
+          </nav>
         )}
         {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef} hidden={showPlaylists}>
