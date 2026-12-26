@@ -10,6 +10,8 @@ export interface Prefs {
   sort: SortKey;
   /** Leave out the discs marked as watched (or listened), but not from a search. */
   hideWatched: boolean;
+  /** Rows of the most common genres above the DVDs. */
+  genreRows: boolean;
 }
 
 /** What the bar on top shows: the favorites, or one library (by its name). */
@@ -317,6 +319,8 @@ export interface Section {
   title: string;
   items: Item[];
   progress: boolean;
+  /** a row of a genre (its tag), which runs off the side of the page */
+  genre?: string;
   /** the next disc of each series begun (see nextUp) */
   next?: boolean;
 }
@@ -348,6 +352,36 @@ export function nextUp(discs: Disc[]): Disc[] {
     if (next) out.push(next.d);
   }
   return out;
+}
+
+// ------------------------------------------------------------------------- genre rows
+
+/** The fewest DVD cards a tab needs for its genre rows, the fewest cards a genre needs for a row, how many rows, and
+ * how many cards a row holds. */
+export const GENRE_ROWS_FROM = 12, GENRE_ROW_MIN = 5, GENRE_ROWS = 4, GENRE_ROW_MAX = 15;
+
+/**
+ * The rows of the most common genres of a tab's DVDs: a genre with enough cards (a season or a collection counts
+ * once, by the disc of it to watch next), its discs not yet watched first, then the best rated. None for a tab with
+ * few DVDs.
+ */
+export function genreRows(items: Item[], aliases: Record<string, string>): { genre: string; discs: Disc[] }[] {
+  const cards = items.map((it) => (isGroup(it) ? it.discs.find((d) => !d.watched) || it.discs[0] : it)).filter((d) => d.kind !== "cd");
+  if (cards.length < GENRE_ROWS_FROM) return [];
+  const by: Record<string, { genre: string; discs: Disc[] }> = {};
+  for (const d of cards) for (const g of discTags(aliases, d)) {
+    const k = g.toLowerCase();
+    (by[k] = by[k] || { genre: g, discs: [] }).discs.push(d);
+  }
+  return Object.keys(by).map((k) => by[k])
+    .filter((r) => r.discs.length >= GENRE_ROW_MIN)
+    .sort((a, b) => b.discs.length - a.discs.length || cmpText(a.genre, b.genre))
+    .slice(0, GENRE_ROWS)
+    .map((r) => ({
+      genre: r.genre,
+      discs: r.discs.slice().sort((a, b) => Number(a.watched) - Number(b.watched) || num(b.rating, 0) - num(a.rating, 0) || byTitle(a, b))
+        .slice(0, GENRE_ROW_MAX),
+    }));
 }
 
 export interface Layout {
@@ -387,7 +421,10 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   // DVDs and CDs are not mixed. Headings only matter when both exist, or under the "Continue" section.
   const kinds: Record<string, boolean> = {};
   for (const d of list) kinds[d.kind] = true;
-  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0;
+  // then rows of the most common genres, in a library's tab
+  const rows = !searching && prefs.genreRows && "library" in tab ? genreRows(collapse(rest), aliases) : [];
+  for (const r of rows) sections.push({ title: r.genre, items: r.discs, progress: false, genre: r.genre });
+  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0 || rows.length > 0;
   for (const [kind, heading] of [["dvd", t("dvds")], ["cd", t("musicCds")]] as const) {
     const items = collapse(rest.filter((d) => d.kind === kind));
     if (items.length) sections.push({ title: showHeadings ? heading : "", items, progress: false });

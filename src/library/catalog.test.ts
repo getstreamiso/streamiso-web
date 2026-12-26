@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../shared/types";
-import { collapse, collectionNames, discTags, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { collapse, collectionNames, discTags, genreRows, GENRE_ROWS_FROM, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
 import { watcherNames } from "./WatchingNow";
 import { speedText } from "../shared/format";
 import type { Prefs, Tab } from "./catalog";
@@ -20,7 +20,7 @@ function disc(over: Partial<Disc>): Disc {
   };
 }
 
-const prefs: Prefs = { sort: "title", hideWatched: false };
+const prefs: Prefs = { sort: "title", hideWatched: false, genreRows: false };
 const movies: Tab = { library: "Movies" };
 const favorites: Tab = { favorites: true };
 
@@ -55,6 +55,24 @@ describe("titles", () => {
 });
 
 describe("groups", () => {
+  it("makes rows of the most common genres", () => {
+    const list: Disc[] = [];
+    for (let i = 0; i < GENRE_ROWS_FROM; i++) list.push(disc({ genres: i < 6 ? ["Drama"] : i < 11 ? ["Comedy"] : i < 13 ? ["War"] : [] }));
+    list[0].watched = true;
+    list[1].rating = 9;
+    const rows = genreRows(list, {});
+    expect(rows.map((r) => r.genre)).toEqual(["Drama", "Comedy"]); // War has too few
+    expect(rows[0].discs.length).toBe(6);
+    expect(rows[0].discs[0]).toBe(list[1]); // the best rated, not watched
+    expect(rows[0].discs[5]).toBe(list[0]); // the watched one last
+    expect(genreRows(list.slice(1), {})).toEqual([]); // too few DVDs
+    // in a library's tab, after the cards in progress, when the setting is on
+    const shown = layout(list, movies, { ...prefs, genreRows: true }, "", {});
+    expect(shown.sections.filter((s) => s.genre).map((s) => s.title)).toEqual(["Drama", "Comedy"]);
+    expect(layout(list, movies, prefs, "", {}).sections.some((s) => s.genre)).toBe(false);
+    expect(layout(list, favorites, { ...prefs, genreRows: true }, "", {}).sections.some((s) => s.genre)).toBe(false);
+  });
+
   it("tells the letter a title sorts under", () => {
     expect(letterOf("alien")).toBe("A");
     expect(letterOf("  Édith Piaf")).toBe("E");
@@ -127,7 +145,7 @@ describe("sorting and filtering", () => {
 
 describe("layout", () => {
   it("hides the watched discs when asked, also in a season, but not from a search or a disc in progress", () => {
-    const hide: Prefs = { sort: "title", hideWatched: true };
+    const hide: Prefs = { sort: "title", hideWatched: true, genreRows: false };
     const seen = disc({ title: "Seen", watched: true });
     const again = disc({ title: "Again", watched: true, resume: { time: 100, pct: 5 } });
     const s1 = disc({ title: "Show - Season 1 Disc 1", watched: true });
