@@ -1,5 +1,5 @@
 // The cards: one disc, or a group of discs (a season, a film on several discs).
-import type { Disc, StartAt } from "../shared/types";
+import type { Disc, PlaylistItemRef, StartAt } from "../shared/types";
 import { formatSize } from "../shared/format";
 import type { Group } from "./catalog";
 import { t, tn } from "../shared/i18n";
@@ -23,6 +23,8 @@ export interface DiscActions {
   /** Opens a disc's menu under the button (inProgress: from the "Continue watching" section; back: what gets
    * the focus when it closes, if not the button). */
   menu(d: Disc, anchor: HTMLElement, inProgress: boolean, back?: HTMLElement): void;
+  /** Opens the list of the user's playlists under the button, to add the item to one (named as the menu says). */
+  addToPlaylist(item: PlaylistItemRef, anchor: HTMLElement, name: string): void;
 }
 
 /** What a disc's menu holds. */

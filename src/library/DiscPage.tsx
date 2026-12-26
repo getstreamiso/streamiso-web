@@ -152,7 +152,27 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
     const i = buttons.indexOf(document.activeElement as HTMLElement);
     if (i === -1) {
       const items = Array.from(pageRef.current?.querySelectorAll<HTMLElement>(".dp-item") || []);
-      const here = document.activeElement as HTMLElement;
+      let here = document.activeElement as HTMLElement;
+      // a row's + (add to a playlist): right of its row, which it stands for going up and down
+      const add = here.closest(".dp-add") ? here : null;
+      const rowOf = (el: HTMLElement) => el.closest("li")?.querySelector<HTMLElement>(".dp-item") || null;
+      if (add) {
+        const item = rowOf(add);
+        if (!item) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          item.focus();
+          return;
+        }
+        here = item;
+      } else if (e.key === "ArrowRight" && !here.closest(".shelf-row")) {
+        const plus = here.closest("li")?.querySelector<HTMLElement>(".dp-add");
+        if (plus) {
+          e.preventDefault();
+          plus.focus();
+        }
+        return;
+      }
       const j = items.indexOf(here);
       if (j === -1) return;
       const row = here.closest(".shelf-row");
@@ -248,6 +268,10 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
               <Icon name="users" />{t("dp.together")}
             </button>}
             {d.trailer && <button type="button" ref={trailerButton} onClick={() => setTrailer(true)}>{t("dp.trailer")}</button>}
+            <button type="button" class="icon dp-to-playlist" title={t("pls.addTip")} aria-label={t("pls.add")} aria-haspopup="menu"
+              onClick={(e) => actions.addToPlaylist({ disc: d.id }, e.currentTarget as HTMLElement, d.title)}>
+              <Icon name="playlistAdd" />
+            </button>
             <button type="button" class="icon" aria-pressed={d.watched ? "true" : "false"}
               title={t(cd ? (d.watched ? "card.unmark.cd" : "card.mark.cd") : (d.watched ? "card.unmark.dvd" : "card.mark.dvd"))}
               aria-label={seenLabel(d)} onClick={() => actions.toggleWatched(d)}>✓</button>
@@ -274,17 +298,22 @@ export function DiscPage({ disc: d, aliases, actions, onClose }: Props) {
           {cd && tracks && tracks.length > 0 && (
             <ol class="dp-tracks">
               {tracks.map((tr) => (
-                <li key={tr.n} tabIndex={-1} class="dp-item">
-                  <span class="n">{tr.n}</span>
-                  <span class="tt">{tr.title}{tr.artist && tr.artist !== d.artist ? <span class="muted"> · {tr.artist}</span> : null}</span>
-                  <span class="d">{tr.length ? fmtTime(tr.length) : ""}</span>
+                <li key={tr.n}>
+                  <span tabIndex={-1} class="dp-item dp-track">
+                    <span class="n">{tr.n}</span>
+                    <span class="tt">{tr.title}{tr.artist && tr.artist !== d.artist ? <span class="muted"> · {tr.artist}</span> : null}</span>
+                    <span class="d">{tr.length ? fmtTime(tr.length) : ""}</span>
+                  </span>
+                  <AddButton name={tr.title || t("pls.track", { n: tr.n })}
+                    add={(anchor, name) => actions.addToPlaylist({ disc: d.id, track: tr.n }, anchor, name)} />
                 </li>
               ))}
             </ol>
           )}
 
           {dvd && <DVDSections id={d.id} dvd={dvd} langs={langs}
-            play={(title, chapter) => actions.play(d, false, { title, chapter })} />}
+            play={(title, chapter) => actions.play(d, false, { title, chapter })}
+            add={(title, chapter, anchor, name) => actions.addToPlaylist({ disc: d.id, title, chapter }, anchor, name)} />}
 
         </div>
       </div>
@@ -335,12 +364,23 @@ interface SectionsProps {
   dvd: NonNullable<DiscDetail["dvd"]>;
   langs: { chosen: DiscLangs; defaults: DiscLangs } | null;
   play(title: number, chapter?: number): void;
+  add(title: number, chapter: number, anchor: HTMLElement, name: string): void;
+}
+
+/** A row's +: adds what the row plays to a playlist. */
+function AddButton({ name, add }: { name: string; add(anchor: HTMLElement, name: string): void }) {
+  const label = t("pls.addItem", { name });
+  return (
+    <button type="button" class="dp-add icon small" title={label} aria-label={label} aria-haspopup="menu"
+      onClick={(e) => add(e.currentTarget as HTMLElement, name)}><Icon name="playlistAdd" /></button>
+  );
 }
 
 /** A row of a list of titles: its number, its still (undefined: none shown; "": not made yet), its name, its length,
  * and what it plays. */
-function TitleRow({ n, thumb, name, sub, length, label, onPlay }: {
+function TitleRow({ n, thumb, name, sub, length, label, onPlay, onAdd }: {
   n: string | number; thumb?: string; name: string; sub?: string; length: number; label: string; onPlay(): void;
+  onAdd(anchor: HTMLElement, name: string): void;
 }) {
   return (
     <li>
@@ -350,13 +390,14 @@ function TitleRow({ n, thumb, name, sub, length, label, onPlay }: {
         <span class="tt">{name}{sub && <span class="dp-sub muted">{sub}</span>}</span>
         <span class="d">{fmtTime(length)}</span>
       </button>
+      <AddButton name={name} add={onAdd} />
     </li>
   );
 }
 
 /** A DVD's episodes (a series) or chapters (of its main title), its other titles (the extras), the titles that look
  * like easter eggs, and what its picture, sound and subtitles are. */
-function DVDSections({ id, dvd, langs, play }: SectionsProps) {
+function DVDSections({ id, dvd, langs, play, add }: SectionsProps) {
   const main = dvd.titles.find((x) => x.n === dvd.main);
   const eps = dvd.episodes;
   const extras = extraTitles(dvd.titles, dvd.main, eps);
@@ -388,7 +429,7 @@ function DVDSections({ id, dvd, langs, play }: SectionsProps) {
               const name = x.name || t("dp.episode", { n: x.episode });
               return (
                 <TitleRow key={x.title + ":" + x.episode} n={x.episode} thumb={still(x.title)} name={name} sub={x.overview} length={x.duration}
-                  label={t("dp.playEpisode", { n: x.episode, name })} onPlay={() => play(x.title)} />
+                  label={t("dp.playEpisode", { n: x.episode, name })} onPlay={() => play(x.title)} onAdd={(a, nm) => add(x.title, 0, a, nm)} />
               );
             })}
           </ol>
@@ -400,7 +441,7 @@ function DVDSections({ id, dvd, langs, play }: SectionsProps) {
           <ol class="dp-tracks dp-chapters">
             {chapters.map(({ n, at }) => (
               <TitleRow key={n} n={n} thumb={still(main.n, n)} name={t("dp.chapter", { n })} length={at} label={t("dp.playChapter", { n, at: fmtTime(at) })}
-                onPlay={() => play(main.n, n)} />
+                onPlay={() => play(main.n, n)} onAdd={(a, nm) => add(main.n, n, a, nm)} />
             ))}
           </ol>
         </section>
@@ -411,7 +452,8 @@ function DVDSections({ id, dvd, langs, play }: SectionsProps) {
           <ol class="dp-tracks dp-titles">
             {extras.map((x) => (
               <TitleRow key={x.n} n={x.n} thumb={still(x.n)} name={t("dp.title", { n: x.n })} sub={x.angles > 1 ? tn("dp.angles", x.angles) : ""}
-                length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)} />
+                length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)}
+                onAdd={(a, nm) => add(x.n, 0, a, nm)} />
             ))}
           </ol>
         </section>
@@ -423,7 +465,8 @@ function DVDSections({ id, dvd, langs, play }: SectionsProps) {
           <ol class="dp-tracks">
             {eggs.map((x) => (
               <TitleRow key={x.n} n={x.n} thumb={still(x.n)} name={t("dp.title", { n: x.n })} sub={t(("dp.egg." + x.egg) as "dp.egg.unreferenced")}
-                length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)} />
+                length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)}
+                onAdd={(a, nm) => add(x.n, 0, a, nm)} />
             ))}
           </ol>
         </section>
