@@ -250,7 +250,7 @@ const SERVER: Section[] = ["users", "keys", ...SETTINGS_SECTIONS, "tasks"];
 
 const SECTION_ICON: Record<Section, IconName> = {
   profile: "person", devices: "devices", users: "users", keys: "key", tasks: "schedule",
-  libraries: "libraries", metadata: "info", video: "tune", dvd: "disc", access: "lock", jellyfin: "link",
+  libraries: "libraries", sources: "info", video: "tune", dvd: "disc", access: "lock", jellyfin: "link",
 };
 
 function sectionTitle(s: Section): string {

@@ -18,6 +18,8 @@ export interface SettingsValues {
   tvdb_pin: string;
   fanart_key: string;
   omdb_key: string;
+  source_order: SourceOrder;
+  tvdb_episode_order: string;
   stream_resolution: string;
   bluray_resolution: string;
   stream_fps: number;
@@ -39,9 +41,19 @@ export interface SettingsValues {
   libraries: Library[];
 }
 
+/** The order the data sources are asked in, for each kind of data (see SourceOrderList). */
+export interface SourceOrder {
+  details: string[];
+  episodes: string[];
+  logos: string[];
+  backdrops: string[];
+  characters: string[];
+}
+
 interface SettingsAnswer {
   settings: SettingsValues;
-  choices: { h264_profile: string[]; deinterlace: string[]; library_kind: string[] };
+  choices: { h264_profile: string[]; deinterlace: string[]; library_kind: string[];
+    source_order: Record<keyof SourceOrder, string[]>; tvdb_episode_order: string[] };
 }
 
 export const loadSettings = () => api<SettingsAnswer>("/api/settings");
@@ -113,6 +125,63 @@ export function TmdbFields({ values, set }: { values: SettingsValues; set(change
   );
 }
 
+const SOURCE_NAMES: Record<string, string> = { tmdb: "TMDB", tvdb: "TVDB", fanart: "fanart.tv", anilist: "AniList" };
+const SOURCE_LISTS: (keyof SourceOrder)[] = ["details", "episodes", "logos", "backdrops", "characters"];
+
+/** The rows of a source list: the checked sources in their order, then the others in their default order. */
+export function sourceRows(value: string[], choices: string[]): string[] {
+  return [...value, ...choices.filter((c) => !value.includes(c))];
+}
+
+/** The checked sources after moving row i by one (-1 up, 1 down). */
+export function movedSource(value: string[], choices: string[], i: number, by: number): string[] {
+  const rows = sourceRows(value, choices);
+  if (i + by < 0 || i + by >= rows.length) return value;
+  [rows[i], rows[i + by]] = [rows[i + by], rows[i]];
+  return rows.filter((s) => value.includes(s));
+}
+
+/** The checked sources after checking or unchecking one: it keeps its place among the rows. */
+export function toggledSource(value: string[], choices: string[], source: string, checked: boolean): string[] {
+  const on = new Set(value);
+  if (checked) on.add(source);
+  else on.delete(source);
+  return sourceRows(value, choices).filter((s) => on.has(s));
+}
+
+/** One kind of data's sources, as Jellyfin lists a library's fetchers: checked ones are asked, top first; the
+ * arrows move a source up or down. Unchecked ones come after the checked, in their default order. */
+export function SourceOrderList({ name, value, choices, keyless, onChange }: {
+  name: keyof SourceOrder; value: string[]; choices: string[]; keyless: (source: string) => boolean;
+  onChange(list: string[]): void;
+}) {
+  const rows = sourceRows(value, choices);
+  const fixed = (s: string) => name === "details" && s === "tmdb"; // TMDB finds the titles
+  const move = (i: number, by: number) => onChange(movedSource(value, choices, i, by));
+  const toggle = (s: string, checked: boolean) => onChange(toggledSource(value, choices, s, checked));
+  return (
+    <div class="src-order">
+      <h5>{t(("src." + name) as "src.details")}</h5>
+      <ol>
+        {rows.map((s, i) => (
+          <li key={s} class={value.includes(s) ? "" : "off"}>
+            <label class="check">
+              <input type="checkbox" checked={value.includes(s)} disabled={fixed(s)}
+                onChange={(e) => toggle(s, (e.target as HTMLInputElement).checked)} /> {SOURCE_NAMES[s] ?? s}
+              {keyless(s) && <span class="muted small"> · {t("src.noKey")}</span>}
+            </label>
+            <button type="button" class="icon" aria-label={t("src.up", { name: SOURCE_NAMES[s] ?? s })} disabled={i === 0}
+              onClick={() => move(i, -1)}>↑</button>
+            <button type="button" class="icon" aria-label={t("src.down", { name: SOURCE_NAMES[s] ?? s })} disabled={i === rows.length - 1}
+              onClick={() => move(i, 1)}>↓</button>
+          </li>
+        ))}
+      </ol>
+      <p class="muted small">{t(("src." + name + "Help") as "src.detailsHelp")}</p>
+    </div>
+  );
+}
+
 /** The Jellyfin server whose users may log in, with a button that checks the address. */
 function JellyfinFields({ values, set }: { values: SettingsValues; set(change: Partial<SettingsValues>): void }) {
   const [test, setTest] = useState({ text: "", error: false });
@@ -147,11 +216,11 @@ function JellyfinFields({ values, set }: { values: SettingsValues; set(change: P
 }
 
 /** The parts of the settings, a section of the account page each. */
-export const SETTINGS_SECTIONS = ["libraries", "metadata", "video", "dvd", "access", "jellyfin"] as const;
+export const SETTINGS_SECTIONS = ["libraries", "sources", "video", "dvd", "access", "jellyfin"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
-export const SECTION_TITLE: Record<SettingsSection, "set.libraries" | "set.metadata" | "set.video" | "set.dvd" | "set.access" | "set.jellyfin"> = {
-  libraries: "set.libraries", metadata: "set.metadata", video: "set.video", dvd: "set.dvd", access: "set.access", jellyfin: "set.jellyfin",
+export const SECTION_TITLE: Record<SettingsSection, "set.libraries" | "set.sources" | "set.video" | "set.dvd" | "set.access" | "set.jellyfin"> = {
+  libraries: "set.libraries", sources: "set.sources", video: "set.video", dvd: "set.dvd", access: "set.access", jellyfin: "set.jellyfin",
 };
 
 /** The settings: one form, of which only the section chosen shows. It stays on the page while another section
@@ -220,18 +289,11 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       <ThumbsProgress />
       </div>
 
-      <div data-section="metadata" hidden={section !== "metadata"}>
+      <div data-section="sources" hidden={section !== "sources"}>
+      <p class="muted small">{t("src.intro")}</p>
+      <h4>TMDB</h4>
       <TmdbFields values={values} set={set} />
-      <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
-        <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
-          onInput={(e) => set({ musicbrainz_contact: text(e) })} />
-      </Field>
-      <Field id="omdb_key" help={t("set.omdbKeyHelp")}>
-        <input id="set-omdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.omdb_key}
-          onInput={(e) => set({ omdb_key: text(e).trim() })} />
-      </Field>
-      <h4>{t("set.avatarsTitle")}</h4>
-      <p class="muted small">{t("set.avatarsIntro")}</p>
+      <h4>TVDB</h4>
       <Field id="tvdb_key" help={t("set.tvdbKeyHelp")}>
         <input id="set-tvdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.tvdb_key}
           onInput={(e) => set({ tvdb_key: text(e).trim() })} />
@@ -240,10 +302,38 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
         <input id="set-tvdb_pin" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.tvdb_pin}
           onInput={(e) => set({ tvdb_pin: text(e).trim() })} />
       </Field>
+      <Field id="tvdb_episode_order" help={t("set.tvdbEpisodeOrderHelp")}>
+        <select id="set-tvdb_episode_order" value={values.tvdb_episode_order}
+          onChange={(e) => set({ tvdb_episode_order: (e.target as HTMLSelectElement).value })}>
+          {answer.choices.tvdb_episode_order.map((o) => <option key={o} value={o}>{t(("src.order." + o) as "src.order.aired")}</option>)}
+        </select>
+      </Field>
+      <h4>fanart.tv</h4>
       <Field id="fanart_key" help={t("set.fanartKeyHelp")}>
         <input id="set-fanart_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.fanart_key}
           onInput={(e) => set({ fanart_key: text(e).trim() })} />
       </Field>
+      <h4>OMDb</h4>
+      <Field id="omdb_key" help={t("set.omdbKeyHelp")}>
+        <input id="set-omdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.omdb_key}
+          onInput={(e) => set({ omdb_key: text(e).trim() })} />
+      </Field>
+      <h4>MusicBrainz</h4>
+      <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
+        <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
+          onInput={(e) => set({ musicbrainz_contact: text(e) })} />
+      </Field>
+      <h4>AniList</h4>
+      <p class="muted small">{t("src.anilist")}</p>
+      <h4>{t("src.orderTitle")}</h4>
+      <p class="muted small">{t("src.orderIntro")}</p>
+      <div class="src-orders">
+        {SOURCE_LISTS.map((name) => (
+          <SourceOrderList key={name} name={name} value={values.source_order[name]} choices={answer.choices.source_order[name]}
+            keyless={(s) => (s === "tvdb" && !values.tvdb_key) || (s === "fanart" && !values.fanart_key) || (s === "tmdb" && !values.tmdb_key)}
+            onChange={(list) => set({ source_order: { ...values.source_order, [name]: list } })} />
+        ))}
+      </div>
       </div>
 
       <div data-section="video" hidden={section !== "video"}>
