@@ -45,7 +45,9 @@ export function SaveButton({ state, label, id }: { state: SaveState; label?: str
       {state === "busy" && <span class="save-bar" aria-hidden="true" />}
       <span class="save-text">
         <span class={state === "idle" ? "on" : ""}>{label || t("save")}</span>
-        <span class={state === "busy" ? "on" : ""} aria-hidden={state !== "busy"}>{t("saving")}</span>
+        <span class={state === "busy" ? "on" : ""} aria-hidden={state !== "busy"}>
+          {t("saving").replace(/(…|\.\.\.)$/, "")}<span class="save-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
+        </span>
         <span class={state === "ok" ? "on" : ""} aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>
           {t("saved")}
