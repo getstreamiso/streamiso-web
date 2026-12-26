@@ -8,6 +8,8 @@ import type { Key } from "../shared/i18n";
 import { t } from "../shared/i18n";
 import type { PlayerController } from "./controller";
 import { NavPad } from "./NavPad";
+import { GROUP_ICON, GroupOverlay, GroupPanel } from "./GroupPanel";
+import { controllerNames } from "./together";
 import { holdTip } from "./tip";
 
 const ICON = {
@@ -114,7 +116,7 @@ export function Player({ ctl }: { ctl: PlayerController }) {
         allow="autoplay; fullscreen"
         allowFullScreen
         src={s.frameSrc || undefined}
-        onLoad={() => ctl.refocusVideo()}
+        onLoad={() => ctl.frameLoaded()}
       />
 
       <div id="audioview" hidden={!cd}>
@@ -168,6 +170,15 @@ export function Player({ ctl }: { ctl: PlayerController }) {
             <svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" /></svg>
           </button>
           <div id="title">{s.title}</div>
+          {s.group && !s.group.can_control && (
+            <div id="ro-tag">{t("grp.controlledBy", { names: controllerNames(s.group).join(", ") })}</div>
+          )}
+          <div class="spacer" />
+          <button id="group-btn" type="button" aria-label={t("pl.group")} data-tip={t("pl.groupTip")} aria-expanded={s.groupOpen ? "true" : "false"}
+            onClick={() => ctl.toggleGroup()} {...holdTip}>
+            {GROUP_ICON}
+            {s.unread > 0 && <span class="badge">{s.unread > 9 ? "9+" : String(s.unread)}</span>}
+          </button>
         </div>
 
         <div class="bar bottom" onPointerEnter={over(true)} onPointerLeave={over(false)}>
@@ -293,6 +304,9 @@ export function Player({ ctl }: { ctl: PlayerController }) {
       <button id="handle" type="button" title={handleLabel} aria-label={handleLabel} aria-expanded={s.uiOpen ? "true" : "false"} aria-controls="ui" onClick={() => ctl.handle()}>
         <svg viewBox="0 0 24 24"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z" /></svg>
       </button>
+
+      <GroupOverlay ctl={ctl} />
+      <GroupPanel ctl={ctl} />
 
       <div id="toast" role="status" class={s.toastShown ? "show" : ""}>{s.toast}</div>
     </>
