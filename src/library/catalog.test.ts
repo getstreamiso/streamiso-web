@@ -167,9 +167,9 @@ describe("up next", () => {
 describe("watching now", () => {
   it("names who watches, else who opened the disc", () => {
     const user = (id: number, name: string) => ({ user: { id, name } });
-    expect(watcherNames({ id: "1", disc: { id: "d", title: "T" }, opened_by: user(1, "Ana"), viewers: [user(2, "Bia"), user(2, "Bia"), user(1, "Ana")] }))
+    expect(watcherNames({ id: "1", disc: { id: "d", title: "T" }, opened_by: user(1, "Ana"), viewers: [user(2, "Bia"), user(2, "Bia"), user(1, "Ana")], together: false }))
       .toEqual(["Bia", "Ana"]);
-    expect(watcherNames({ id: "1", disc: { id: "d", title: "T" }, opened_by: user(1, "Ana"), viewers: [] })).toEqual(["Ana"]);
+    expect(watcherNames({ id: "1", disc: { id: "d", title: "T" }, opened_by: user(1, "Ana"), viewers: [], together: false })).toEqual(["Ana"]);
   });
   it("spells the speed", () => {
     expect(speedText(150)).toBe("1.5×");

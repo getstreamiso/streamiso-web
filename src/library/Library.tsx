@@ -573,7 +573,7 @@ export function Library({ me }: { me: Me }) {
             </button>
           </div>
         )}
-        {data && !searching && <WatchingNow discs={discs} />}
+        {data && !searching && <WatchingNow discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef}>
           {view.sections.map((sec) => (
             <section key={sectionKey(sec)} data-section={sectionKey(sec)} class={"group" + (sec.progress ? " progress" : "")}>

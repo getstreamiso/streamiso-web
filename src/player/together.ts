@@ -18,8 +18,12 @@ export interface Group {
   id: string;
   opened_by: { user: GroupUser } | null;
   viewers: { user: GroupUser }[];
+  /** Watching together is on: off, only the opener controls the session and there is no chat. */
+  together: boolean;
   control: { everyone: boolean; users: GroupUser[] };
   can_control: boolean;
+  /** The caller turns watching together on and off (the opener, an administrator). */
+  can_switch: boolean;
   messages: GroupMessage[];
   last: number;
   reactions: string[];
