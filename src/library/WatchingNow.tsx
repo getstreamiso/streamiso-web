@@ -33,7 +33,8 @@ function join(s: SessionView): void {
   window.location.href = "/player?session=" + encodeURIComponent(s.id);
 }
 
-export function WatchingNow({ discs, onOpen }: { discs: Disc[]; onOpen(d: Disc): void }) {
+/** The player's sessions (GET /api/sessions), asked again every 10 seconds while the page shows. */
+export function useSessions(): SessionView[] {
   const [sessions, setSessions] = useState<SessionView[]>([]);
   useEffect(() => {
     let gone = false;
@@ -52,7 +53,10 @@ export function WatchingNow({ discs, onOpen }: { discs: Disc[]; onOpen(d: Disc):
       document.removeEventListener("visibilitychange", load);
     };
   }, []);
+  return sessions;
+}
 
+export function WatchingNow({ sessions, discs, onOpen }: { sessions: SessionView[]; discs: Disc[]; onOpen(d: Disc): void }) {
   const shown = sessions.flatMap((s) => {
     const d = s.disc ? discs.find((x) => x.id === s.disc!.id) : undefined;
     return d && s.disc ? [{ s, d, title: s.disc.title }] : [];

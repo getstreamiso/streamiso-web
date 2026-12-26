@@ -70,6 +70,26 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   text-align: left; background: var(--panel);
 }
 .now-item:hover { border-color: var(--accent); }
+/* The bar at the foot while a disc the user opened plays elsewhere (RemoteBar): a tap opens the phone remote */
+#remote-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom)); background: rgba(28, 30, 35, .97);
+  border-top: 1px solid #2c2f36; box-shadow: 0 -6px 24px rgba(0, 0, 0, .35);
+}
+/* keeps the end of the page clear of the bar (older browsers have no :has) */
+.rb-space { height: 5.5rem; }
+#remote-bar .rb-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.75rem; color: inherit; text-decoration: none; }
+#remote-bar .rb-cover { width: 2.75rem; height: 3.9rem; object-fit: cover; border-radius: calc(var(--radius) / 2); flex: none; }
+#remote-bar .rb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+#remote-bar .rb-kicker { font-size: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+#remote-bar .rb-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#remote-bar .rb-action {
+  flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.9rem; border-radius: var(--radius);
+  background: var(--accent); color: #111; font-weight: 600;
+}
+#remote-bar .rb-close { flex: none; display: flex; padding: 0.6rem; background: none; color: var(--muted); }
+#remote-bar .rb-close:hover { color: var(--text); }
+@media (max-width: 420px) { #remote-bar .rb-action { padding: 0.6rem; font-size: 0; gap: 0; } }
 .now-entry { display: flex; flex: none; align-items: stretch; gap: 0.25rem; }
 .now-remote { display: flex; align-items: center; justify-content: center; width: 2.75rem; border: 2px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
 .now-remote:hover, .now-remote:focus { color: var(--accent); border-color: var(--accent); outline: none; }
