@@ -195,3 +195,15 @@ button.danger { color: #ff8a80; }
 
 /* the libraries an account sees: right under their title */
 .panel label + .acc-kinds { margin-top: 0; }
+
+/* the activity log */
+.act-keep { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0.75rem 0; }
+.panel .act-keep label { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; color: var(--text); }
+.panel .act-keep label input { display: inline-block; width: 5.5rem; margin-top: 0; }
+.act-filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.75rem 0; }
+.act-filters select { width: auto; min-width: 12rem; }
+.act-list { list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.act-line { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.125rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--panel-2); }
+.act-where { grid-column: 2; }
+.act-warn .act-what { color: var(--danger); }
+@media (max-width: 600px) { .act-line { grid-template-columns: 1fr; } .act-where { grid-column: 1; } }
