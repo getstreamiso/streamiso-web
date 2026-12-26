@@ -402,7 +402,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   // ------------------------------------------------------------------ settings (administrators)
   "set.loadFailed": "Não foi possível carregar as configurações",
   "set.jellyfin": "Contas do Jellyfin",
-  "set.jellyfinIntro": "Deixa os usuários de um servidor Jellyfin entrarem com o nome e a senha do Jellyfin. Na primeira vez que um entra, uma conta é criada aqui para ele, que vê todos os tipos de disco; a senha continua sendo a do Jellyfin. O nome de uma conta do StreamISO sempre entra com a senha dela.",
+  "set.jellyfinIntro": "Deixa os usuários de um servidor Jellyfin entrarem com o nome e a senha do Jellyfin. Na primeira vez que um entra, uma conta é criada aqui para ele, que vê todas as bibliotecas, com um nome de usuário feito a partir do nome dele; a senha continua sendo a do Jellyfin. O nome de usuário de uma conta do StreamISO sempre entra com a senha dela.",
   "set.jellyfinUrlHelp": "O endereço do servidor Jellyfin, como este servidor o alcança.",
   "set.jellyfinTest": "Testar",
   "set.jellyfinTesting": "Conferindo o endereço...",

@@ -29,7 +29,7 @@ export interface Task {
   next: number;
 }
 
-const TASK_NAMES = ["scan", "metadata", "thumbs", "cleanup", "backup", "optimize", "updates"] as const;
+const TASK_NAMES = ["scan", "metadata", "thumbs", "avatars", "cleanup", "backup", "optimize", "updates"] as const;
 type TaskName = (typeof TASK_NAMES)[number];
 const known = (id: string): id is TaskName => (TASK_NAMES as readonly string[]).indexOf(id) !== -1;
 
