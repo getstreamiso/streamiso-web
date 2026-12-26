@@ -27,6 +27,7 @@ export interface SettingsValues {
   bluray_bitrate: number;
   encoder_threads: number;
   player_sessions: number;
+  autoplay_next: boolean;
   stream_keyint: number;
   h264_profile: string;
   deinterlace: string;
@@ -369,6 +370,11 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
         <Field id="stream_fps" help={t("set.fpsHelp")}>{number("stream_fps", 10, 60)}</Field>
         <Field id="encoder_threads" help={t("set.threadsHelp")}>{number("encoder_threads", 1, 64)}</Field>
         <Field id="player_sessions" help={t("set.sessionsHelp")}>{number("player_sessions", 1, 8)}</Field>
+        <div class="set-field">
+          <label class="check"><input id="set-autoplay_next" type="checkbox" checked={values.autoplay_next}
+            onChange={(e) => set({ autoplay_next: (e.target as HTMLInputElement).checked })} /> {t("field.autoplay_next")}</label>
+          <p class="muted small">{t("set.autoplayHelp")}</p>
+        </div>
         <Field id="stream_bitrate" help={t("set.bitrateHelp")}>{number("stream_bitrate", 300, 100000, 100)}</Field>
         <Field id="bluray_bitrate" help={t("set.blurayBitrateHelp")}>{number("bluray_bitrate", 300, 100000, 100)}</Field>
         <Field id="h264_profile" help={t("set.profileHelp")}>

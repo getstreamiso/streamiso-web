@@ -1,0 +1,67 @@
+// Who is watching now: the discs open in the player's sessions, with who watches them (or who opened them), above
+// the library's tab. Only discs this user's libraries hold show; a click opens the disc's page.
+import { useEffect, useState } from "preact/hooks";
+import { api } from "../shared/api";
+import { t } from "../shared/i18n";
+import type { Disc } from "../shared/types";
+
+interface Person { user: { id: number; name: string } }
+
+/** GET /api/sessions: one session. */
+export interface SessionView {
+  id: string;
+  disc: { id: string; title: string } | null;
+  opened_by: Person | null;
+  viewers: Person[];
+}
+
+/** The names shown under a session's disc: who watches it, else who opened it. */
+export function watcherNames(s: SessionView): string[] {
+  const names: string[] = [];
+  for (const v of s.viewers) if (names.indexOf(v.user.name) === -1) names.push(v.user.name);
+  if (!names.length && s.opened_by) names.push(s.opened_by.user.name);
+  return names;
+}
+
+export function WatchingNow({ discs, onOpen }: { discs: Disc[]; onOpen(d: Disc): void }) {
+  const [sessions, setSessions] = useState<SessionView[]>([]);
+  useEffect(() => {
+    let gone = false;
+    const load = () => {
+      if (document.hidden) return;
+      api<{ sessions: SessionView[] }>("/api/sessions").then((r) => {
+        if (!gone) setSessions(r.sessions);
+      }, () => undefined);
+    };
+    load();
+    const timer = setInterval(load, 10000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      gone = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+
+  const shown = sessions.flatMap((s) => {
+    const d = s.disc ? discs.find((x) => x.id === s.disc!.id) : undefined;
+    return d && s.disc ? [{ s, d, title: s.disc.title }] : [];
+  });
+  if (!shown.length) return null;
+  return (
+    <section class="now" aria-label={t("section.watchingNow")}>
+      <h3>{t("section.watchingNow")}</h3>
+      <div class="now-list" role="list">
+        {shown.map(({ s, d, title }) => (
+          <button key={s.id} type="button" role="listitem" class="now-item" onClick={() => onOpen(d)}>
+            <img class="now-cover" src={"/api/cover/" + d.id + "?v=" + d.cover_v} alt="" loading="lazy" />
+            <span class="now-text">
+              <span class="now-title">{title}</span>
+              <span class="muted small">{watcherNames(s).join(", ")}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

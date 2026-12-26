@@ -270,6 +270,37 @@ export interface Section {
   title: string;
   items: Item[];
   progress: boolean;
+  /** the next disc of each series begun (see nextUp) */
+  next?: boolean;
+}
+
+/**
+ * The next disc of each series (or film on several discs) begun: the first one not watched after the last one
+ * watched, going on to the next season once one is all watched. None while one of its discs is in progress (it is
+ * under "Continue watching").
+ */
+export function nextUp(discs: Disc[]): Disc[] {
+  const series: Record<string, { season: number; disc: number; d: Disc }[]> = {};
+  for (const d of discs) {
+    const s = seasonOf(d);
+    if (!s) continue;
+    const id = s.season === null ? s.key : s.key.slice(0, s.key.lastIndexOf("|"));
+    (series[id] = series[id] || []).push({ season: num(s.season, 0), disc: num(s.disc, 0), d });
+  }
+  const out: Disc[] = [];
+  for (const id of Object.keys(series)) {
+    const list = series[id];
+    if (list.some((x) => x.d.resume)) continue;
+    list.sort((a, b) => a.season - b.season || a.disc - b.disc || cmpText(a.d.title, b.d.title));
+    let last = -1;
+    list.forEach((x, i) => {
+      if (x.d.watched) last = i;
+    });
+    if (last < 0) continue;
+    const next = list.slice(last + 1).find((x) => !x.d.watched);
+    if (next) out.push(next.d);
+  }
+  return out;
 }
 
 export interface Layout {
@@ -282,8 +313,8 @@ export interface Layout {
 
 /**
  * A tab as shown: discs in progress first, in a section of their own (even when already watched; one that
- * belongs to a season also stays in its group's card), then one section per kind. A search looks through
- * every library, and leaves the discs in progress where they are.
+ * belongs to a season also stays in its group's card), then the next disc of each series begun, then one section
+ * per kind. A search looks through every library, and leaves the discs in progress where they are.
  */
 export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, aliases: Record<string, string>): Layout {
   const searching = filter.trim() !== "";
@@ -301,10 +332,15 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
     const title = onlyCd ? "section.continueListening" : anyCd ? "section.continue" : "section.continueWatching";
     sections.push({ title: t(title), items: progress, progress: true });
   }
+  // then the next disc of each series begun, also left in its season's card
+  const upNext: Record<string, boolean> = {};
+  for (const d of searching ? [] : nextUp(pool)) upNext[d.id] = true;
+  const next = list.filter((d) => upNext[d.id]);
+  if (next.length) sections.push({ title: t("section.nextUp"), items: next, progress: false, next: true });
   // DVDs and CDs are not mixed. Headings only matter when both exist, or under the "Continue" section.
   const kinds: Record<string, boolean> = {};
   for (const d of list) kinds[d.kind] = true;
-  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0;
+  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0;
   for (const [kind, heading] of [["dvd", t("dvds")], ["cd", t("musicCds")]] as const) {
     const items = collapse(rest.filter((d) => d.kind === kind));
     if (items.length) sections.push({ title: showHeadings ? heading : "", items, progress: false });

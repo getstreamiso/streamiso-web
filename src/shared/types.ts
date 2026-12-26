@@ -111,6 +111,8 @@ export interface PersonAnswer {
 export interface DiscDetail extends Disc {
   tracks?: Track[];
   people?: PersonRef[];
+  /** the data sources the page names, as their terms ask: "tvdb" */
+  credits?: string[];
   /** A DVD image's titles, as its IFO files say: absent for a Blu-ray, a CD or an image that cannot be read. */
   dvd?: {
     titles: DVDTitle[];
@@ -224,6 +226,10 @@ export interface PlayerStatus {
   subtitles?: TrackChoice[];
   /** The disc's menus that can be opened now (see docs/API.md) */
   menus?: DVDMenuId[];
+  /** the disc open: another one means the next disc opened by itself */
+  disc?: string;
+  /** the playback speed, in percent (100 is normal); absent for a CD */
+  rate?: number;
   /** CDs */
   kind?: Kind;
   track?: number;

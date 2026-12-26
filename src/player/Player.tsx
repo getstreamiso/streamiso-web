@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { DVDMenuId, TrackChoice } from "../shared/types";
 import { DiscSplash } from "../shared/DiscSplash";
-import { fmtTime } from "../shared/format";
+import { fmtTime, speedText, SPEEDS } from "../shared/format";
 import type { Key } from "../shared/i18n";
 import { t } from "../shared/i18n";
 import type { PlayerController } from "./controller";
@@ -95,6 +95,9 @@ export function Player({ ctl }: { ctl: PlayerController }) {
   }
 
   const padOn = ctl.navPadOn();
+  // The speed button, for a disc whose status gives its speed (not a CD); the menus left of it move over
+  const speedShown = typeof st.rate === "number";
+  const shift = speedShown ? 46 : 0;
   // More than one menu (a Blu-ray, or a DVD whose IFO files list more): the Disc menu button lists them
   const menus = st.menus && st.menus.length > 1 ? st.menus : null;
   const handleLabel = t(s.uiOpen ? "pl.hideControls" : "pl.showControls");
@@ -254,20 +257,31 @@ export function Player({ ctl }: { ctl: PlayerController }) {
             <button id="subs" type="button" title={t("pl.subtitles")} aria-label={t("pl.subtitles")} disabled={!(st.subtitles && st.subtitles.length > 1)} onClick={() => ctl.togglePop("subs")}>
               <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4zm10 6H4v-2h10zm6 0h-4v-2h4zm0-4h-10v-2h10z" /></svg>
             </button>
+            {speedShown && (
+              <button id="speed" type="button" title={t("pl.speed")} aria-label={t("pl.speed")} onClick={() => ctl.togglePop("speed")}>
+                <span class="speed-now">{speedText(st.rate || 100)}</span>
+              </button>
+            )}
             <button id="full" type="button" title={fsLabel + " (F)"} aria-label={fsLabel} onClick={() => { ctl.toggleFullscreen(); ctl.refocusVideo(); }}>
               {s.fullscreen ? ICON.fsExit : ICON.fs}
             </button>
 
-            <div class={"pop" + (s.pop === "menus" && menus ? " open" : "")} id="pop-menus" style={{ right: "138px" }}>
+            <div class={"pop" + (s.pop === "speed" ? " open" : "")} id="pop-speed" style={{ right: "46px" }}>
+              <h4>{t("pl.speed")}</h4>
+              {SPEEDS.map((r) => (
+                <button key={r} type="button" class={"item" + ((st.rate || 100) === r ? " sel" : "")} onClick={() => ctl.pickRate(r)}>{speedText(r)}</button>
+              ))}
+            </div>
+            <div class={"pop" + (s.pop === "menus" && menus ? " open" : "")} id="pop-menus" style={{ right: 138 + shift + "px" }}>
               <h4>{t("pl.discMenus")}</h4>
               {(menus || []).map((id) => (
                 <button key={id} type="button" class="item" onClick={() => ctl.menu(id)}>{t(MENU_NAME[id])}</button>
               ))}
             </div>
-            <div class={"pop" + (s.pop === "audio" ? " open" : "")} id="pop-audio" style={{ right: "92px" }}>
+            <div class={"pop" + (s.pop === "audio" ? " open" : "")} id="pop-audio" style={{ right: 92 + shift + "px" }}>
               <Menu heading={t("pl.audio")} list={st.audio || []} onPick={(t) => ctl.pickAudio(t)} />
             </div>
-            <div class={"pop" + (s.pop === "subs" ? " open" : "")} id="pop-subs" style={{ right: "46px" }}>
+            <div class={"pop" + (s.pop === "subs" ? " open" : "")} id="pop-subs" style={{ right: 46 + shift + "px" }}>
               <Menu heading={t("pl.subtitles")} list={st.subtitles || []} onPick={(t) => ctl.pickSubtitle(t)} />
             </div>
           </div>
