@@ -401,7 +401,7 @@ export const en = {
   // ------------------------------------------------------------------ settings (administrators)
   "set.loadFailed": "The settings could not be loaded",
   "set.jellyfin": "Jellyfin accounts",
-  "set.jellyfinIntro": "Let the users of a Jellyfin server log in with their Jellyfin name and password. The first time one does, an account is made here for them, which sees every kind of disc; their password stays Jellyfin's. A StreamISO account's name always logs in with its own password.",
+  "set.jellyfinIntro": "Let the users of a Jellyfin server log in with their Jellyfin name and password. The first time one does, an account is made here for them, which sees every library, with a username made from their name; their password stays Jellyfin’s. A StreamISO account’s username always logs in with its own password.",
   "set.jellyfinUrlHelp": "The Jellyfin server's address, as this server reaches it.",
   "set.jellyfinTest": "Test",
   "set.jellyfinTesting": "Checking the address...",
