@@ -280,7 +280,7 @@ export function Editor({ disc: d, all, knownGenres, aliases, tmdbOn, musicbrainz
                 <p id="ed-lookup-off" class="error small">
                   {t(searchOff as "ed.needTmdb")}{" "}
                   {admin
-                    ? <a href="/account#metadata">{t("ed.openSettings")}</a>
+                    ? <a href="/account#sources">{t("ed.openSettings")}</a>
                     : t("ed.askAdmin")}
                 </p>
               )}
