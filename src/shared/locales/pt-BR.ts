@@ -518,6 +518,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   "field.jellyfin_login": "Usuários do Jellyfin podem entrar",
   "field.jellyfin_admins": "Administradores do Jellyfin são administradores do StreamISO",
   "err.invalid_json": "JSON inválido",
+  "err.no_free_session": "Todos os players estão ocupados com outro disco: pare um primeiro.",
   "err.invalid_value": "Valor inválido",
   "err.not_a_number": "{field}: não é um número válido",
   "err.out_of_range": "{field}: use um valor entre {min} e {max}",

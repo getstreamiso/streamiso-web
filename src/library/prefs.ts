@@ -1,5 +1,5 @@
 // The library's settings, kept in the browser between visits.
-import { SESSION } from "../shared/api";
+import { sessionPath } from "../shared/api";
 import type { Prefs, SortKey } from "./catalog";
 
 const KEY = "streamisoPrefs";
@@ -27,9 +27,10 @@ export function savePrefs(prefs: Prefs): void {
 // it never cuts off someone watching on another device.
 const PLAYING = "streamisoPlaying";
 
-export function markPlaying(): void {
+/** session: the player session the disc plays in. */
+export function markPlaying(session: string): void {
   try {
-    sessionStorage.setItem(PLAYING, "1");
+    sessionStorage.setItem(PLAYING, session);
   } catch {
     /* ignore */
   }
@@ -37,9 +38,10 @@ export function markPlaying(): void {
 
 export function stopIfWeStartedIt(): void {
   try {
-    if (sessionStorage.getItem(PLAYING) === "1") {
+    const session = sessionStorage.getItem(PLAYING);
+    if (session) {
       sessionStorage.removeItem(PLAYING);
-      fetch(SESSION + "/stop", { method: "POST" });
+      fetch(sessionPath(session) + "/stop", { method: "POST" });
     }
   } catch {
     /* sessionStorage unavailable: fine */

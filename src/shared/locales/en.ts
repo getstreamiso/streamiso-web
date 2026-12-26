@@ -517,6 +517,7 @@ export const en = {
   "field.jellyfin_login": "Jellyfin users may log in",
   "field.jellyfin_admins": "Jellyfin administrators are StreamISO administrators",
   "err.invalid_json": "Invalid JSON",
+  "err.no_free_session": "Every player is busy with another disc: stop one first.",
   "err.invalid_value": "Invalid value",
   "err.not_a_number": "{field}: not a valid number",
   "err.out_of_range": "{field}: use a value between {min} and {max}",
