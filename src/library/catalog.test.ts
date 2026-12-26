@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../shared/types";
-import { collapse, collectionNames, discTags, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { collapse, collectionNames, discTags, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
 import { watcherNames } from "./WatchingNow";
 import { speedText } from "../shared/format";
 import type { Prefs, Tab } from "./catalog";
@@ -55,6 +55,22 @@ describe("titles", () => {
 });
 
 describe("groups", () => {
+  it("tells the letter a title sorts under", () => {
+    expect(letterOf("alien")).toBe("A");
+    expect(letterOf("  Édith Piaf")).toBe("E");
+    expect(letterOf("2001: A Space Odyssey")).toBe("#");
+    expect(letterOf("")).toBe("#");
+    const z = disc({ title: "Zorro", sort_title: "Mask of Zorro" });
+    expect(itemLetter(z)).toBe("M");
+    const g = collapse([disc({ title: "Show S01 D2", sort_title: "Show S01 D2" }), disc({ title: "Show S01 D1", sort_title: "Show S01 D1" })])[0];
+    expect(itemLetter(g)).toBe("S");
+    const a = disc({ title: "Alien", sort_title: "Alien" }), b = disc({ title: "Aliens", sort_title: "Aliens" }), c = disc({ title: "Cars", sort_title: "Cars" });
+    const targets = letterTargets([{ items: [a, b] }, { items: [c] }]);
+    expect(targets.A).toBe(a);
+    expect(targets.C).toBe(c);
+    expect(targets.B).toBeUndefined();
+  });
+
   it("collapses a collection's films into one card, in the order they came out", () => {
     const hp = { key: "tmdb:1241", name: "Harry Potter" };
     const a = disc({ title: "Alien" });

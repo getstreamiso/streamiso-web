@@ -19,6 +19,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   "tracks.other": "{n} faixas",
   "season": "Temporada {n}",
   "collection": "Coleção",
+  "letters.label": "Ir para uma letra",
+  "letters.jump": "Ir para {l}",
   "seasonHeading": "{name} – Temporada {n}",
   "seasonShort": "T{n}",
   "discShort": "D{n}",
