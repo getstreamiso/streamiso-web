@@ -31,7 +31,8 @@ import { fold, places, settle } from "./unfold";
 import { returnHere } from "../shared/returnTo";
 import { pageTitle } from "../shared/pageTitle";
 import type { Me } from "../shared/session";
-import { WatchingNow } from "./WatchingNow";
+import { useSessions, WatchingNow } from "./WatchingNow";
+import { RemoteBar } from "./RemoteBar";
 
 interface Data {
   discs: Disc[];
@@ -132,6 +133,7 @@ declare global {
 }
 
 export function Library({ me }: { me: Me }) {
+  const sessions = useSessions();
   const [data, setData] = useState<Data | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -573,7 +575,7 @@ export function Library({ me }: { me: Me }) {
             </button>
           </div>
         )}
-        {data && !searching && <WatchingNow discs={discs} onOpen={actions.open} />}
+        {data && !searching && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef}>
           {view.sections.map((sec) => (
             <section key={sectionKey(sec)} data-section={sectionKey(sec)} class={"group" + (sec.progress ? " progress" : "")}>
@@ -593,6 +595,8 @@ export function Library({ me }: { me: Me }) {
         </div>
         <p id="empty" class="muted" hidden={!emptyMessage}>{emptyMessage}</p>
       </main>
+
+      <RemoteBar sessions={sessions} me={me} discs={discs} />
 
       {page && <DiscPage disc={page} aliases={aliases} actions={actions} onClose={closePage} />}
       {layer && "genre" in layer && (
