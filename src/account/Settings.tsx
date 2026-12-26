@@ -41,6 +41,19 @@ export interface SettingsValues {
   libraries: Library[];
 }
 
+/**
+ * The credit a data source asks for, under its name: its logo (TMDB, TVDB), and its words with a link. TMDB and
+ * TVDB require theirs; the others' are a courtesy, and MusicBrainz's data license asks for credit.
+ */
+function SourceCredit({ href, text, logo, logoAlt }: { href: string; text: string; logo?: string; logoAlt?: string }) {
+  return (
+    <p class="src-credit muted small">
+      {logo && <a href={href} target="_blank" rel="noopener noreferrer"><img src={logo} alt={logoAlt} /></a>}
+      <span>{text} <a href={href} target="_blank" rel="noopener noreferrer">{href.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></span>
+    </p>
+  );
+}
+
 /** The order the data sources are asked in, for each kind of data (see SourceOrderList). */
 export interface SourceOrder {
   details: string[];
@@ -292,8 +305,10 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       <div data-section="sources" hidden={section !== "sources"}>
       <p class="muted small">{t("src.intro")}</p>
       <h4>TMDB</h4>
+      <SourceCredit href="https://www.themoviedb.org/" logo="/credits/tmdb.svg" logoAlt="TMDB" text={t("src.creditTmdb")} />
       <TmdbFields values={values} set={set} />
       <h4>TVDB</h4>
+      <SourceCredit href="https://thetvdb.com/subscribe" logo="/credits/tvdb.png" logoAlt="TheTVDB" text={t("src.creditTvdb")} />
       <Field id="tvdb_key" help={t("set.tvdbKeyHelp")}>
         <input id="set-tvdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.tvdb_key}
           onInput={(e) => set({ tvdb_key: text(e).trim() })} />
@@ -309,22 +324,25 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
         </select>
       </Field>
       <h4>fanart.tv</h4>
+      <SourceCredit href="https://fanart.tv/" text={t("src.creditFanart")} />
       <Field id="fanart_key" help={t("set.fanartKeyHelp")}>
         <input id="set-fanart_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.fanart_key}
           onInput={(e) => set({ fanart_key: text(e).trim() })} />
       </Field>
       <h4>OMDb</h4>
+      <SourceCredit href="https://www.omdbapi.com/" text={t("src.creditOmdb")} />
       <Field id="omdb_key" help={t("set.omdbKeyHelp")}>
         <input id="set-omdb_key" type="password" autocomplete="off" spellcheck={false} maxLength={200} value={values.omdb_key}
           onInput={(e) => set({ omdb_key: text(e).trim() })} />
       </Field>
       <h4>MusicBrainz</h4>
+      <SourceCredit href="https://musicbrainz.org/" text={t("src.creditMusicbrainz")} />
       <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
         <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
           onInput={(e) => set({ musicbrainz_contact: text(e) })} />
       </Field>
       <h4>AniList</h4>
-      <p class="muted small">{t("src.anilist")}</p>
+      <SourceCredit href="https://anilist.co/" text={t("src.anilist")} />
       <h4>{t("src.orderTitle")}</h4>
       <p class="muted small">{t("src.orderIntro")}</p>
       <div class="src-orders">
