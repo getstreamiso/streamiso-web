@@ -2,8 +2,10 @@
 // the page shows the code's text in its own language, or the API's message for a code it does not know.
 import { has, t } from "./i18n";
 
-/** The player session the pages play in: there is one player (see docs/API.md, Sessions). */
-export const SESSION = "/api/sessions/main";
+/** The routes of a player session (docs/API.md, Sessions): POST /api/play/<disc> names the one a disc plays in. */
+export function sessionPath(id: string): string {
+  return "/api/sessions/" + encodeURIComponent(id);
+}
 
 export class ApiError extends Error {
   constructor(message: string, readonly code: string, readonly params: Record<string, string | number>) {

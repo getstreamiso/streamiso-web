@@ -2,7 +2,10 @@
 // talks to the stream page in the iframe (streamiso-player's www/index.html), and decides when the controls show.
 // The view (Player.tsx) draws its state and calls its methods.
 
-import { answerText, SESSION } from "../shared/api";
+import { answerText, sessionPath } from "../shared/api";
+
+// The session the page plays: /player?session=<id>, as POST /api/play/<disc> answers.
+const SESSION = sessionPath(new URLSearchParams(window.location.search).get("session") || "1");
 import { returnAddress } from "../shared/returnTo";
 import { t } from "../shared/i18n";
 import type { SplashDisc } from "../shared/DiscSplash";

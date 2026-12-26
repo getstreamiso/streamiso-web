@@ -2,7 +2,7 @@
 // the windows (the editor). A season's card opens its discs right after it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Disc, LibraryAnswer } from "../shared/types";
-import { api, json, SESSION } from "../shared/api";
+import { api, errorText, json } from "../shared/api";
 import { hideAppSplash } from "../shared/appSplash";
 import type { SplashDisc } from "../shared/DiscSplash";
 import { DiscSplash, handSplash } from "../shared/DiscSplash";
@@ -316,14 +316,14 @@ export function Library({ me }: { me: Me }) {
     play(d, resume, start) {
       setOpening(d);
       returnHere();
-      api<{ player_url: string }>(SESSION + "/play/" + d.id, json("POST", { resume: !!resume && !start, ...start })).then((res) => {
-        markPlaying();
+      api<{ player_url: string; session: string }>("/api/play/" + d.id, json("POST", { resume: !!resume && !start, ...start })).then((res) => {
+        markPlaying(res.session);
         handSplash(splashOf(d));
         // Give VLC a moment to start before opening the stream.
         setTimeout(() => { window.location.href = res.player_url; }, 1200);
-      }, () => {
+      }, (err) => {
         setOpening(null);
-        alert(t("playFailed"));
+        alert(errorText(err, t("playFailed")));
       });
     },
     toggleWatched(d) {

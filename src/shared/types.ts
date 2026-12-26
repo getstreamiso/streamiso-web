@@ -181,7 +181,7 @@ export interface Track {
   length: number | null;
 }
 
-/** What is open: the "player" of GET /api/sessions/<id> (and GET /api/player, before). */
+/** What is open: the "player" of GET /api/sessions/<id>. */
 export interface PlayerInfo {
   url: string;
   title: string | null;
@@ -209,7 +209,7 @@ export interface TrackChoice {
   selected: boolean;
 }
 
-/** GET /api/sessions/<id>/status (and /api/player/status, before). */
+/** GET /api/sessions/<id>/status. */
 /** A disc menu, as the API names it ("popup": a Blu-ray's pop-up menu). */
 export type DVDMenuId = "title" | "popup";
 
