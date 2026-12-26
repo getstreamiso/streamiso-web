@@ -170,6 +170,22 @@ export function Player({ ctl }: { ctl: PlayerController }) {
             <svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" /></svg>
           </button>
           <div id="title">{s.title}</div>
+          {st.playlist && (
+            <div id="queue">
+              <button id="queue-prev" type="button" aria-label={t("pl.queuePrev")} data-tip={t("pl.queuePrev")}
+                disabled={st.playlist.index <= 0} onClick={() => ctl.cmd("playlist_prev")} {...holdTip}>
+                <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z" /></svg>
+              </button>
+              <span class="queue-name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z" /></svg>
+                {t("pl.queue", { name: st.playlist.name, i: st.playlist.index + 1, n: st.playlist.count })}
+              </span>
+              <button id="queue-next" type="button" aria-label={t("pl.queueNext")} data-tip={t("pl.queueNext")}
+                disabled={st.playlist.index + 1 >= st.playlist.count} onClick={() => ctl.cmd("playlist_next")} {...holdTip}>
+                <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg>
+              </button>
+            </div>
+          )}
           {s.group && !s.group.can_control && (
             <div id="ro-tag">{t("grp.controlledBy", { names: controllerNames(s.group).join(", ") })}</div>
           )}

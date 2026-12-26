@@ -1,7 +1,7 @@
 // The library page: a tab for the favorites and one for each library, the discs as cards with a menu each, and
 // the windows (the editor). A season's card opens its discs right after it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Disc, LibraryAnswer } from "../shared/types";
+import type { Disc, LibraryAnswer, PlaylistItem, PlaylistItemRef } from "../shared/types";
 import { api, errorText, json } from "../shared/api";
 import { hideAppSplash } from "../shared/appSplash";
 import type { SplashDisc } from "../shared/DiscSplash";
@@ -9,7 +9,7 @@ import { DiscSplash, handSplash } from "../shared/DiscSplash";
 import { focusQuietly } from "../shared/format";
 import { t, tParts } from "../shared/i18n";
 import type { IconName } from "../shared/icons";
-import { libraryIcon } from "../shared/icons";
+import { Icon, libraryIcon } from "../shared/icons";
 import type { DiscActions } from "./Cards";
 import { DiscItem, discMenu, GroupItem } from "./Cards";
 import type { Item, Prefs, SortKey, Tab } from "./catalog";
@@ -18,7 +18,7 @@ import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
 
 /** What shows over the library, a step in the history each: a disc's page, a genre's, a person's. */
-type Layer = { disc: string } | { genre: string } | { person: number };
+type Layer = { disc: string } | { genre: string } | { person: number } | { playlist: number };
 import { Editor } from "./Editor";
 import { Header } from "./Header";
 import type { TabEntry } from "./Header";
@@ -33,6 +33,8 @@ import { pageTitle } from "../shared/pageTitle";
 import type { Me } from "../shared/session";
 import { useSessions, WatchingNow } from "./WatchingNow";
 import { RemoteBar } from "./RemoteBar";
+import { PlaylistPage, PlaylistsTab } from "./PlaylistPages";
+import { playlists } from "./playlists";
 
 interface Data {
   discs: Disc[];
@@ -45,6 +47,7 @@ interface Data {
 }
 
 const FAVORITES = "favorites";
+const PLAYLISTS = "playlists";
 const LIBRARY = "library=";
 
 const LAST_TAB = "streamisoTab";
@@ -68,6 +71,8 @@ function parseRoute(): Route {
   const q = new URLSearchParams(window.location.search).get("q") || "";
   const [kind, value] = parts;
   if (kind === "favorites") return { tab: FAVORITES, layer: null, q };
+  if (kind === "playlists") return { tab: PLAYLISTS, layer: null, q };
+  if (kind === "playlist" && Number(value) > 0) return { tab: PLAYLISTS, layer: { playlist: Number(value) }, q };
   if (kind === "library" && value) return { tab: LIBRARY + value, layer: null, q };
   if (kind === "disc" && value) return { tab: null, layer: { disc: value }, q };
   if (kind === "genre" && value) return { tab: null, layer: { genre: value }, q };
@@ -76,12 +81,14 @@ function parseRoute(): Route {
 }
 
 function tabPath(key: string): string {
+  if (key === PLAYLISTS) return "/playlists";
   return key === FAVORITES ? "/favorites" : "/library/" + encodeURIComponent(key.slice(LIBRARY.length));
 }
 
 function layerPath(l: Layer): string {
   if ("disc" in l) return "/disc/" + encodeURIComponent(l.disc);
   if ("genre" in l) return "/genre/" + encodeURIComponent(l.genre);
+  if ("playlist" in l) return "/playlist/" + l.playlist;
   return "/person/" + l.person;
 }
 
@@ -148,6 +155,8 @@ export function Library({ me }: { me: Me }) {
   const [opening, setOpening] = useState<Disc | null>(null); // its splash screen shows
   const [layer, setLayer] = useState<Layer | null>(start.layer); // the page open over the library
   const [rescanning, setRescanning] = useState(false);
+  const [toast, setToast] = useState("");
+  const [tabVersion, setTabVersion] = useState(0); // the Playlists tab loads them again after a change
 
   const gridRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
@@ -206,11 +215,13 @@ export function Library({ me }: { me: Me }) {
 
   // The tabs: the favorites, then the libraries in the order of the settings. One that is gone (renamed,
   // removed) gives way to the first library.
-  const tabs: TabEntry[] = [{ key: FAVORITES, label: t("tabs.favorites"), icon: "heart" as IconName }].concat(
+  const tabs: TabEntry[] = [{ key: FAVORITES, label: t("tabs.favorites"), icon: "heart" as IconName },
+    { key: PLAYLISTS, label: t("pls.tab"), icon: "playlist" as IconName }].concat(
     (data ? data.libraries : []).map((l) => ({ key: LIBRARY + l.name, label: l.name, icon: libraryIcon(l) })));
-  const fallback = tabs.length > 1 ? tabs[1].key : FAVORITES;
+  const fallback = tabs.length > 2 ? tabs[2].key : FAVORITES;
   const activeKey = tabs.some((x) => x.key === tabKey) ? tabKey : fallback;
-  const tab = tabOf(activeKey);
+  const onPlaylists = activeKey === PLAYLISTS;
+  const tab = tabOf(onPlaylists ? FAVORITES : activeKey);
   const tabLabel = (tabs.find((x) => x.key === activeKey) || tabs[0]).label;
 
   // The plain address, or a tab that is gone, takes the address of the tab shown, once the tabs are known.
@@ -222,7 +233,7 @@ export function Library({ me }: { me: Me }) {
 
   // The browser tab's title: the page open, else the tab (a person's page names its person once it has loaded it).
   useEffect(() => {
-    if (layer && "person" in layer) return;
+    if (layer && ("person" in layer || "playlist" in layer)) return;
     if (layer && "genre" in layer) pageTitle(aliases[layer.genre] || layer.genre);
     else if (layer && "disc" in layer) pageTitle(page ? page.title : "");
     else if (data) pageTitle(filter.trim() ? t("search.results", { text: filter.trim() }) : tabLabel);
@@ -258,6 +269,7 @@ export function Library({ me }: { me: Me }) {
   // ------------------------------------------------------------------ what is shown
   const searching = filter.trim() !== "";
   const view = useMemo(() => layout(discs, tab, prefs, filter, aliases), [discs, activeKey, prefs, filter, aliases]);
+  const showPlaylists = onPlaylists && !searching;
   const expandedShown = !!expanded && view.sections.some((sec) => sec.items.some((it) => isGroup(it) && it.key === expanded));
 
   // A season no longer shown (filtered out, its discs edited away, another tab) closes.
@@ -354,12 +366,64 @@ export function Library({ me }: { me: Me }) {
     menu(d, anchor, inProgress, back) {
       setMenu({ anchor, back, heading: d.title, entries: discMenu(d, actions, inProgress) });
     },
+    addToPlaylist(item, anchor, name) {
+      playlists.list().then((list) => {
+        const add = (id: number, title: string) => () => {
+          playlists.add(id, item).then(() => flash(t("pls.added", { name: title })), (err) => alert(errorText(err, t("pls.addFailed"))));
+        };
+        const entries: MenuEntry[] = list.map((p) => ({ label: p.name, icon: "playlist" as IconName, run: add(p.id, p.name) }));
+        entries.push({
+          label: t("pls.new"), icon: "playlistAdd", divided: list.length > 0, run: () => {
+            newPlaylist([item]).then((id) => { if (id) flash(t("pls.added", { name: lastNamed.current })); });
+          },
+        });
+        setMenu({ anchor, heading: name, entries });
+      }, (err) => alert(errorText(err, t("pls.loadFailed"))));
+    },
     // Forgets where the disc was left: it leaves "Continue watching" and next time starts over.
     forgetResume(d) {
       updateDisc(d.id, { resume: null });
       api("/api/disc/" + d.id + "/resume/clear", { method: "POST" }).then(load, load);
     },
   };
+
+  // A new playlist, named by the user (with the items given): its id, or null when it was not made.
+  const lastNamed = useRef("");
+  async function newPlaylist(items: PlaylistItemRef[] = []): Promise<number | null> {
+    const name = prompt(t("pls.newName"));
+    if (name === null || !name.trim()) return null;
+    try {
+      const p = await playlists.create(name, items);
+      lastNamed.current = p.name;
+      setTabVersion((v) => v + 1);
+      return p.id;
+    } catch (err) {
+      alert(errorText(err, t("pls.addFailed")));
+      return null;
+    }
+  }
+
+  const toastTimer = useRef(0);
+  function flash(text: string) {
+    setToast(text);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 2500);
+  }
+
+  // Plays a playlist from its item from, as a disc plays: its disc's splash while it opens.
+  function playPlaylist(id: number, from: number, item: PlaylistItem) {
+    const d = discs.find((x) => x.id === item.disc);
+    if (d) setOpening(d);
+    returnHere();
+    api<{ player_url: string; session: string }>("/api/playlists/" + id + "/play", json("POST", { from })).then((res) => {
+      markPlaying(res.session);
+      if (d) handSplash(splashOf(d));
+      setTimeout(() => { window.location.href = res.player_url; }, 1200);
+    }, (err) => {
+      setOpening(null);
+      alert(errorText(err, t("playFailed")));
+    });
+  }
 
   function push(next: Layer) {
     history.pushState({ pushed: true }, "", layerPath(next));
@@ -431,13 +495,13 @@ export function Library({ me }: { me: Me }) {
   }
 
   // ------------------------------------------------------------------ keyboard (TV remote)
-  const latest = useRef({ editing, expanded, discs, actions, toggleSeason, menu, page });
-  latest.current = { editing, expanded, discs, actions, toggleSeason, menu, page };
+  const latest = useRef({ editing, expanded, discs, actions, toggleSeason, menu, page, layer });
+  latest.current = { editing, expanded, discs, actions, toggleSeason, menu, page, layer };
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const st = latest.current;
-      if (st.editing || st.menu || st.page) return; // the editor, the menus and a disc's page handle their own keys
+      if (st.editing || st.menu || st.page || st.layer) return; // the editor, the menus and the pages handle their own keys
       if (st.expanded && e.key === "Escape") {
         e.preventDefault();
         st.toggleSeason(st.expanded);
@@ -546,7 +610,19 @@ export function Library({ me }: { me: Me }) {
       />
 
       <main>
-        {data && data.libraries.length > 0 && (
+        {data && data.libraries.length > 0 && showPlaylists && (
+          <div class="tab-head">
+            <h2>{tabLabel}</h2>
+            <div class="spacer" />
+            <button type="button" class="nav pl-new" onClick={() => newPlaylist().then((id) => { if (id) push({ playlist: id }); })}>
+              <Icon name="playlistAdd" />{t("pls.new")}
+            </button>
+          </div>
+        )}
+        {showPlaylists && (
+          <PlaylistsTab key={tabVersion} onOpen={(id) => push({ playlist: id })} />
+        )}
+        {data && data.libraries.length > 0 && !showPlaylists && (
           <div class="tab-head">
             <h2>{searching ? t("search.results", { text: filter.trim() }) : tabLabel}</h2>
             {view.count && <span class="count muted">{view.count}</span>}
@@ -575,8 +651,8 @@ export function Library({ me }: { me: Me }) {
             </button>
           </div>
         )}
-        {data && !searching && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
-        <div id="grid" ref={gridRef}>
+        {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
+        <div id="grid" ref={gridRef} hidden={showPlaylists}>
           {view.sections.map((sec) => (
             <section key={sectionKey(sec)} data-section={sectionKey(sec)} class={"group" + (sec.progress ? " progress" : "")}>
               {sec.title && <h2>{sec.title}<span class="count">{String(discCount(sec.items))}</span></h2>}
@@ -593,7 +669,7 @@ export function Library({ me }: { me: Me }) {
             </section>
           ))}
         </div>
-        <p id="empty" class="muted" hidden={!emptyMessage}>{emptyMessage}</p>
+        <p id="empty" class="muted" hidden={!emptyMessage || showPlaylists}>{emptyMessage}</p>
       </main>
 
       <RemoteBar sessions={sessions} me={me} discs={discs} />
@@ -601,6 +677,10 @@ export function Library({ me }: { me: Me }) {
       {page && <DiscPage disc={page} aliases={aliases} actions={actions} onClose={closePage} />}
       {layer && "genre" in layer && (
         <BrowsePage key={"g:" + layer.genre} genre={layer.genre} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
+      )}
+      {layer && "playlist" in layer && (
+        <PlaylistPage key={"pl:" + layer.playlist} id={layer.playlist} onPlay={playPlaylist}
+          onClose={() => { setTabVersion((v) => v + 1); closePage(); }} />
       )}
       {layer && "person" in layer && (
         <BrowsePage key={"p:" + layer.person} person={layer.person} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
@@ -625,6 +705,8 @@ export function Library({ me }: { me: Me }) {
           onPicker={setPickerOpen}
         />
       )}
+
+      <div id="lib-toast" role="status" class={toast ? "show" : ""}>{toast}</div>
 
       {menu && <Menu anchor={menu.anchor} back={menu.back} heading={menu.heading} entries={menu.entries} onClose={() => setMenu(null)} />}
     </>

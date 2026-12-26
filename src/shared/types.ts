@@ -235,6 +235,48 @@ export interface PlayerStatus {
   track?: number;
   tracks?: number;
   abs?: number;
+  /** the playlist playing, if any */
+  playlist?: QueuePlaying;
+}
+
+/** The playlist a session plays: the item playing (index in what plays, pos in the playlist) and how many. */
+export interface QueuePlaying {
+  id: number;
+  name: string;
+  index: number;
+  pos: number;
+  count: number;
+}
+
+/** What a playlist item plays: a whole disc, a DVD's title (from one of its chapters), a CD's track. */
+export interface PlaylistItemRef {
+  disc: string;
+  title?: number;
+  chapter?: number;
+  track?: number;
+}
+
+/** A playlist's item, as GET /api/playlists/<id> gives it. */
+export interface PlaylistItem extends Required<PlaylistItemRef> {
+  missing: boolean;
+  disc_title?: string;
+  kind?: Kind;
+  format?: string | null;
+  cover?: string;
+  duration?: number;
+  episode?: number | null;
+  name?: string | null;
+}
+
+/** GET /api/playlists gives these; one playlist adds its items. */
+export interface Playlist {
+  id: number;
+  name: string;
+  count: number;
+  created: number;
+  updated: number;
+  covers: string[];
+  items?: PlaylistItem[];
 }
 
 export interface PosterMatch {

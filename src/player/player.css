@@ -273,3 +273,13 @@ body.readonly #navpad, body.readonly #navpad-toggle { display: none; }
   #ro-tag { display: none; }
   #notes { left: 12px; top: 70px; }
 }
+/* ---- the playlist playing: its name, the item, the previous and next ones ---- */
+#queue { display: flex; align-items: center; gap: 2px; margin-left: 14px; min-width: 0; padding: 0 4px; border-radius: 23px;
+  background: rgba(255, 255, 255, .1); }
+#queue button { width: 38px; height: 38px; }
+#queue button:disabled { opacity: .3; cursor: default; background: none; }
+#queue button svg, #queue .queue-name svg { width: 20px; height: 20px; fill: currentColor; }
+#queue .queue-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; font-size: 14px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+body.readonly #queue button { opacity: .3; pointer-events: none; }
+@media (max-width: 700px) { #queue .queue-name { display: none; } }
