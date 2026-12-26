@@ -204,19 +204,9 @@ export function discTags(aliases: Record<string, string>, d: Disc): string[] {
 /** The discs that match the search, in the chosen order. */
 export function visibleList(discs: Disc[], prefs: Prefs, filter: string, aliases: Record<string, string>): Disc[] {
   const q = filter.trim().toLowerCase();
-  // A season with a disc still to watch keeps all of its discs, so its card stays whole.
-  const unseenSeason: Record<string, boolean> = {};
-  if (prefs.hideWatched && !q) {
-    for (const d of discs) {
-      const s = seasonOf(d);
-      if (s && !d.watched) unseenSeason[s.key] = true;
-    }
-  }
   const list = discs.filter((d) => {
-    if (prefs.hideWatched && !q && d.watched && !d.resume) {
-      const s = seasonOf(d);
-      if (!s || !unseenSeason[s.key]) return false;
-    }
+    // Also the watched discs of a season: its card keeps only the ones still to watch.
+    if (prefs.hideWatched && !q && d.watched && !d.resume) return false;
     if (q) {
       const hay = (d.title + " " + (d.sort_title || "") + " " + (d.artist || "") + " " +
         d.genres.concat(discTags(aliases, d)).join(" ")).toLowerCase();
