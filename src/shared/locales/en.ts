@@ -24,6 +24,9 @@ export const en = {
   // ------------------------------------------------------------------ library: the bar on top
   "filter": "Search the libraries…",
   "sortBy": "Sort by",
+  "watched.toggle": "Show watched",
+  "watched.show": "Show the watched and listened discs",
+  "watched.hide": "Hide the watched and listened discs",
   "sort.title": "Title (A–Z)",
   "sort.yearDesc": "Year (newest)",
   "sort.yearAsc": "Year (oldest)",
@@ -151,6 +154,7 @@ export const en = {
   "empty.none": "Nothing found. Put DVD and Blu-ray {iso} files in a video library's folder and audio CD {cue} files in a music library's, then choose {refresh} in the menu of your user button (top right). The libraries' folders: {dirs}",
   "empty.noLibrary": "No library yet. An administrator chooses the media folders in Account > Settings > Libraries.",
   "empty.noMatch": "Nothing matches this search.",
+  "empty.allWatched": "Everything here is marked as watched or listened. The eye button, next to the order, shows them.",
   "playFailed": "Could not open the disc.",
   "saveFailedRetry": "Could not save. Please try again.",
 

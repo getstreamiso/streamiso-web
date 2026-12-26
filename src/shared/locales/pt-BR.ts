@@ -26,6 +26,9 @@ export const ptBR: Record<keyof typeof en, string> = {
   // ------------------------------------------------------------------ library: the bar on top
   "filter": "Buscar nas bibliotecas…",
   "sortBy": "Ordenar por",
+  "watched.toggle": "Mostrar vistos",
+  "watched.show": "Mostrar os discos vistos e ouvidos",
+  "watched.hide": "Esconder os discos vistos e ouvidos",
   "sort.title": "Título (A–Z)",
   "sort.yearDesc": "Ano (mais novos)",
   "sort.yearAsc": "Ano (mais antigos)",
@@ -152,6 +155,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   "empty.none": "Nada encontrado. Coloque os arquivos {iso} dos DVDs e Blu-rays na pasta de uma biblioteca de vídeo e os arquivos {cue} dos CDs de áudio na de uma biblioteca de música, depois escolha {refresh} no menu do botão do usuário (canto superior direito). Pastas das bibliotecas: {dirs}",
   "empty.noLibrary": "Ainda não há biblioteca. Um administrador escolhe as pastas de mídia em Conta > Configurações > Bibliotecas.",
   "empty.noMatch": "Nada corresponde a esta busca.",
+  "empty.allWatched": "Tudo aqui está marcado como visto ou ouvido. O botão do olho, ao lado da ordenação, mostra esses discos.",
   "playFailed": "Não foi possível abrir o disco.",
   "saveFailedRetry": "Não foi possível salvar. Tente de novo.",
 
