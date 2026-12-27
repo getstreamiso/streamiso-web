@@ -40,6 +40,7 @@ export interface SettingsValues {
   jellyfin_url: string;
   jellyfin_login: boolean;
   jellyfin_admins: boolean;
+  dlna_user: number;
   libraries: Library[];
 }
 
@@ -194,6 +195,22 @@ export function SourceOrderList({ name, value, choices, keyless, onChange }: {
       </ol>
       <p class="muted small">{t(("src." + name + "Help") as "src.detailsHelp")}</p>
     </div>
+  );
+}
+
+/** DLNA: the account a TV's own player browses the library as, or none (off). */
+function DLNAField({ value, set }: { value: number; set: (v: Partial<SettingsValues>) => void }) {
+  const [users, setUsers] = useState<{ id: number; name: string; username: string }[]>([]);
+  useEffect(() => {
+    api<{ users: { id: number; name: string; username: string }[] }>("/api/users").then((r) => setUsers(r.users), () => {});
+  }, []);
+  return (
+    <Field id="dlna_user" help={t("set.dlnaHelp")}>
+      <select id="set-dlna_user" value={String(value)} onChange={(e) => set({ dlna_user: Number(text(e)) })}>
+        <option value="0">{t("set.dlnaOff")}</option>
+        {users.map((u) => <option key={u.id} value={String(u.id)}>{u.name || u.username}</option>)}
+      </select>
+    </Field>
   );
 }
 
@@ -414,6 +431,7 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
         <input id="set-player_url" type="url" spellcheck={false} placeholder="https://player.example.com" value={values.player_url}
           onInput={(e) => set({ player_url: text(e).trim() })} />
       </Field>
+      <DLNAField value={values.dlna_user} set={set} />
       </div>
 
       <div data-section="jellyfin" hidden={section !== "jellyfin"}>
