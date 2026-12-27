@@ -42,6 +42,40 @@ export function yearsBetween(from: string, to?: string | null): number {
   return n;
 }
 
+/** The keys of a page of cards: Escape or Back closes; the arrows go along the cards (a TV remote), up from the first
+ * row to the way back. */
+export function pageKeys(e: KeyboardEvent, page: HTMLElement | null, back: HTMLElement | null, onClose: () => void): void {
+  if (e.key === "Escape" || (e.key === "Backspace" && !(e.target as HTMLElement).closest("input, textarea, select"))) {
+    e.preventDefault();
+    e.stopPropagation();
+    onClose();
+    return;
+  }
+  const cards = Array.from(page?.querySelectorAll<HTMLElement>(".card") || []);
+  const i = cards.indexOf(document.activeElement as HTMLElement);
+  if (i === -1 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === "ArrowLeft") cards[i - 1]?.focus();
+  else if (e.key === "ArrowRight") cards[i + 1]?.focus();
+  else {
+    const here = cards[i].getBoundingClientRect();
+    const row = cards.filter((c) => {
+      const r = c.getBoundingClientRect();
+      return e.key === "ArrowDown" ? r.top > here.top + 4 : r.top < here.top - 4;
+    });
+    if (!row.length) {
+      if (e.key === "ArrowUp") back?.focus();
+      return;
+    }
+    const top = e.key === "ArrowDown" ? Math.min(...row.map((c) => c.getBoundingClientRect().top)) : Math.max(...row.map((c) => c.getBoundingClientRect().top));
+    const near = row.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 4)
+      .sort((a, b) => Math.abs(a.getBoundingClientRect().left - here.left) - Math.abs(b.getBoundingClientRect().left - here.left));
+    near[0]?.focus();
+    near[0]?.scrollIntoView({ block: "nearest" });
+  }
+}
+
 /** Mix (the tracks shuffled) and Radio (from there to the CDs alike) of an artist, a genre or a decade. */
 function MixButtons({ by, value, actions }: { by: MixBy; value: string; actions: DiscActions }) {
   return (
@@ -95,38 +129,7 @@ export function BrowsePage({ genre, person, artist, decade, discs, aliases, acti
     }
   }, [list.length, who, failed]);
 
-  // Escape or Back closes; the arrows go along the cards (a TV remote), up from the first row to the way back.
-  function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape" || (e.key === "Backspace" && !(e.target as HTMLElement).closest("input, textarea, select"))) {
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-      return;
-    }
-    const cards = Array.from(pageRef.current?.querySelectorAll<HTMLElement>(".card") || []);
-    const i = cards.indexOf(document.activeElement as HTMLElement);
-    if (i === -1 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.key === "ArrowLeft") cards[i - 1]?.focus();
-    else if (e.key === "ArrowRight") cards[i + 1]?.focus();
-    else {
-      const here = cards[i].getBoundingClientRect();
-      const row = cards.filter((c) => {
-        const r = c.getBoundingClientRect();
-        return e.key === "ArrowDown" ? r.top > here.top + 4 : r.top < here.top - 4;
-      });
-      if (!row.length) {
-        if (e.key === "ArrowUp") backRef.current?.focus();
-        return;
-      }
-      const top = e.key === "ArrowDown" ? Math.min(...row.map((c) => c.getBoundingClientRect().top)) : Math.max(...row.map((c) => c.getBoundingClientRect().top));
-      const near = row.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 4)
-        .sort((a, b) => Math.abs(a.getBoundingClientRect().left - here.left) - Math.abs(b.getBoundingClientRect().left - here.left));
-      near[0]?.focus();
-      near[0]?.scrollIntoView({ block: "nearest" });
-    }
-  }
+  const onKey = (e: KeyboardEvent) => pageKeys(e, pageRef.current, backRef.current, onClose);
 
   const facts: [string, string][] = [];
   if (who?.birthday) {

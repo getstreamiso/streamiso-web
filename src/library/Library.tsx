@@ -13,12 +13,14 @@ import { Icon, libraryIcon } from "../shared/icons";
 import type { DiscActions } from "./Cards";
 import { DiscItem, discMenu, GroupItem } from "./Cards";
 import type { Item, Prefs, SortKey, Tab } from "./catalog";
-import { byYear, discCount, isGroup, layout, LETTERS, letterTargets } from "./catalog";
+import { byYear, collectionsOf, discCount, isGroup, layout, LETTERS, letterTargets } from "./catalog";
 import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
+import { CollectionCard, CollectionPage, CollectionsPage } from "./Collections";
 
 /** What shows over the library, a step in the history each: a disc's page, a genre's, a person's, an artist's. */
-type Layer = { disc: string } | { genre: string } | { person: number } | { artist: string } | { decade: string } | { playlist: number };
+type Layer = { disc: string } | { genre: string } | { person: number } | { artist: string } | { decade: string } | { playlist: number }
+  | { collection: string } | { collections: true };
 import { albumsOf, decadeName } from "./music";
 import { Editor } from "./Editor";
 import { Header } from "./Header";
@@ -56,7 +58,8 @@ const LIBRARY = "library=";
 const LAST_TAB = "streamisoTab";
 
 /** What an address shows, each page having its own so it can be kept as a bookmark: /favorites, /library/<name>,
- * /disc/<id>, /genre/<tag>, /person/<id>, /artist/<name>, /decade/<1990s>, and ?q= for a search. */
+ * /disc/<id>, /genre/<tag>, /person/<id>, /artist/<name>, /decade/<1990s>, /collections, /collection/<key>, and ?q= for
+ * a search. */
 interface Route {
   tab: string | null; // a tab's key, or null for the plain address (the tab chosen last)
   layer: Layer | null;
@@ -82,6 +85,8 @@ function parseRoute(): Route {
   if (kind === "person" && Number(value) > 0) return { tab: null, layer: { person: Number(value) }, q };
   if (kind === "artist" && value) return { tab: null, layer: { artist: value }, q };
   if (kind === "decade" && /^\d{3}0s$/.test(value || "")) return { tab: null, layer: { decade: value }, q };
+  if (kind === "collections") return { tab: null, layer: { collections: true }, q };
+  if (kind === "collection" && value) return { tab: null, layer: { collection: value }, q };
   return { tab: null, layer: null, q };
 }
 
@@ -96,6 +101,8 @@ function layerPath(l: Layer): string {
   if ("playlist" in l) return "/playlist/" + l.playlist;
   if ("artist" in l) return "/artist/" + encodeURIComponent(l.artist);
   if ("decade" in l) return "/decade/" + l.decade;
+  if ("collections" in l) return "/collections";
+  if ("collection" in l) return "/collection/" + encodeURIComponent(l.collection);
   return "/person/" + l.person;
 }
 
@@ -182,6 +189,8 @@ export function Library({ me }: { me: Me }) {
   const aliases = data ? data.aliases : {};
   const editing = editingId ? discs.find((d) => d.id === editingId) || null : null;
   const page = layer && "disc" in layer ? discs.find((d) => d.id === layer.disc) || null : null;
+  const collections = useMemo(() => collectionsOf(discs), [data]);
+  const collectionPage = layer && "collection" in layer ? collections.find((c) => c.key === layer.collection) || null : null;
   // the other films of the open disc's collection, for its page
   const collectionOf = (d: Disc): Disc[] =>
     d.collection ? discs.filter((o) => o.id !== d.id && o.collection && o.collection.key === d.collection!.key).sort(byYear) : [];
@@ -217,6 +226,7 @@ export function Library({ me }: { me: Me }) {
       if (route.q) setSearchOpen(true);
       setLayer((open) => {
         if (open && "disc" in open && !route.layer) focusNext.current = { id: open.disc };
+        if (open && "collection" in open && !route.layer) focusNext.current = { group: "collection:" + open.collection };
         return route.layer;
       });
     };
@@ -252,6 +262,8 @@ export function Library({ me }: { me: Me }) {
     if (layer && "artist" in layer) pageTitle(layer.artist);
     else if (layer && "decade" in layer) pageTitle(decadeName(layer.decade));
     else if (layer && "genre" in layer) pageTitle(aliases[layer.genre] || layer.genre);
+    else if (layer && "collections" in layer) pageTitle(t("section.collections"));
+    else if (layer && "collection" in layer) pageTitle(collectionPage ? collectionPage.name : "");
     else if (layer && "disc" in layer) pageTitle(page ? page.title : "");
     else if (data) pageTitle(filter.trim() ? t("search.results", { text: filter.trim() }) : tabLabel);
   }, [layer, page, data, activeKey, filter]);
@@ -324,10 +336,10 @@ export function Library({ me }: { me: Me }) {
     document.documentElement.classList.toggle("layer-open", !!layer);
   }, [editing, pickerOpen, layer]);
 
-  // A page whose disc is gone (removed, renamed away) closes.
+  // A page whose disc (or collection) is gone (removed, renamed away) closes.
   useEffect(() => {
-    if (data && layer && "disc" in layer && !page) closePage();
-  }, [data, layer, page]);
+    if (data && layer && (("disc" in layer && !page) || ("collection" in layer && !collectionPage))) closePage();
+  }, [data, layer, page, collectionPage]);
 
   useEffect(() => {
     const f = focusNext.current;
@@ -348,7 +360,7 @@ export function Library({ me }: { me: Me }) {
     }
     if (data && firstLoad.current) {
       firstLoad.current = false;
-      if (!editing) gridRef.current?.querySelector<HTMLElement>(".card")?.focus();
+      if (!editing && !layer) gridRef.current?.querySelector<HTMLElement>(".card")?.focus();
     }
   });
 
@@ -476,6 +488,8 @@ export function Library({ me }: { me: Me }) {
     history.pushState({ pushed: true }, "", layerPath(next));
     setLayer(next);
   }
+
+  const openCollection = (key: string) => push({ collection: key });
 
   // Back to what was under the page; a page opened from its address has nothing under it: its tab shows.
   function closePage() {
@@ -720,6 +734,12 @@ export function Library({ me }: { me: Me }) {
         )}
         {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
         <div id="grid" ref={gridRef} hidden={showPlaylists}>
+          {view.collections.length > 0 && (
+            <Shelf title={t("section.collections")} count={view.collections.length} class="collections-row"
+              more={view.collections.length > 1 ? { label: t("genreRows.all"), run: () => push({ collections: true }) } : undefined}>
+              {view.collections.map((c) => <li key={c.key}><CollectionCard c={c} open={openCollection} /></li>)}
+            </Shelf>
+          )}
           {view.sections.map((sec) => (sec.because
             ? (
               <Shelf key={sectionKey(sec)} title={sec.title} class="genre-row because-row">
@@ -761,6 +781,12 @@ export function Library({ me }: { me: Me }) {
       {layer && "playlist" in layer && (
         <PlaylistPage key={"pl:" + layer.playlist} id={layer.playlist} onPlay={playPlaylist}
           onClose={() => { setTabVersion((v) => v + 1); closePage(); }} />
+      )}
+      {layer && "collections" in layer && data && (
+        <CollectionsPage collections={collections} open={openCollection} onClose={closePage} />
+      )}
+      {collectionPage && (
+        <CollectionPage key={"c:" + collectionPage.key} c={collectionPage} aliases={aliases} actions={actions} onClose={closePage} />
       )}
       {layer && "decade" in layer && (
         <BrowsePage key={"y:" + layer.decade} decade={layer.decade} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
