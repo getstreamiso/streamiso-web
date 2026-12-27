@@ -26,6 +26,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 #start .sub { margin-top: 6px; font-size: 15px; color: var(--muted); }
 
 /* ---- control overlay ---- */
+/* Skip opening, Skip credits: above the picture whether the controls show or not */
+#skip.skip-btn { z-index: 5; position: fixed; left: 2rem; bottom: 5.5rem; display: flex; align-items: center; gap: 0.5rem;
+  width: auto; height: auto; padding: 0.75rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 1rem;
+  color: #fff; background: rgba(20, 20, 24, .85); border: 1px solid rgba(255, 255, 255, .4); opacity: 1; }
+#skip.skip-btn:hover, #skip.skip-btn:focus-visible { color: #111; background: #fff; }
+#skip.skip-btn svg { width: 20px; height: 20px; }
 #ui { z-index: 4; position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
   opacity: 1; transition: opacity .25s; }
 #ui.hidden { opacity: 0; }
