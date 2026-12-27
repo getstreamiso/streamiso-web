@@ -17,8 +17,9 @@ import { byYear, discCount, isGroup, layout, LETTERS, letterTargets } from "./ca
 import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
 
-/** What shows over the library, a step in the history each: a disc's page, a genre's, a person's. */
-type Layer = { disc: string } | { genre: string } | { person: number } | { playlist: number };
+/** What shows over the library, a step in the history each: a disc's page, a genre's, a person's, an artist's. */
+type Layer = { disc: string } | { genre: string } | { person: number } | { artist: string } | { playlist: number };
+import { albumsOf } from "./music";
 import { Editor } from "./Editor";
 import { Header } from "./Header";
 import type { TabEntry } from "./Header";
@@ -55,7 +56,7 @@ const LIBRARY = "library=";
 const LAST_TAB = "streamisoTab";
 
 /** What an address shows, each page having its own so it can be kept as a bookmark: /favorites, /library/<name>,
- * /disc/<id>, /genre/<tag>, /person/<id>, and ?q= for a search. */
+ * /disc/<id>, /genre/<tag>, /person/<id>, /artist/<name>, and ?q= for a search. */
 interface Route {
   tab: string | null; // a tab's key, or null for the plain address (the tab chosen last)
   layer: Layer | null;
@@ -79,6 +80,7 @@ function parseRoute(): Route {
   if (kind === "disc" && value) return { tab: null, layer: { disc: value }, q };
   if (kind === "genre" && value) return { tab: null, layer: { genre: value }, q };
   if (kind === "person" && Number(value) > 0) return { tab: null, layer: { person: Number(value) }, q };
+  if (kind === "artist" && value) return { tab: null, layer: { artist: value }, q };
   return { tab: null, layer: null, q };
 }
 
@@ -91,6 +93,7 @@ function layerPath(l: Layer): string {
   if ("disc" in l) return "/disc/" + encodeURIComponent(l.disc);
   if ("genre" in l) return "/genre/" + encodeURIComponent(l.genre);
   if ("playlist" in l) return "/playlist/" + l.playlist;
+  if ("artist" in l) return "/artist/" + encodeURIComponent(l.artist);
   return "/person/" + l.person;
 }
 
@@ -244,7 +247,8 @@ export function Library({ me }: { me: Me }) {
   // The browser tab's title: the page open, else the tab (a person's page names its person once it has loaded it).
   useEffect(() => {
     if (layer && ("person" in layer || "playlist" in layer)) return;
-    if (layer && "genre" in layer) pageTitle(aliases[layer.genre] || layer.genre);
+    if (layer && "artist" in layer) pageTitle(layer.artist);
+    else if (layer && "genre" in layer) pageTitle(aliases[layer.genre] || layer.genre);
     else if (layer && "disc" in layer) pageTitle(page ? page.title : "");
     else if (data) pageTitle(filter.trim() ? t("search.results", { text: filter.trim() }) : tabLabel);
   }, [layer, page, data, activeKey, filter]);
@@ -359,6 +363,9 @@ export function Library({ me }: { me: Me }) {
     },
     openPerson(id) {
       push({ person: id });
+    },
+    openArtist(name) {
+      push({ artist: name });
     },
     play(d, resume, start, together) {
       setOpening(d);
@@ -733,7 +740,8 @@ export function Library({ me }: { me: Me }) {
 
       <RemoteBar sessions={sessions} me={me} discs={discs} />
 
-      {page && <DiscPage disc={page} collection={collectionOf(page)} aliases={aliases} actions={actions} onClose={closePage} />}
+      {page && <DiscPage disc={page} collection={collectionOf(page)} byArtist={page.kind === "cd" && page.artist ? albumsOf(discs, page.artist, page.id) : []}
+        aliases={aliases} actions={actions} onClose={closePage} />}
       {layer && "genre" in layer && (
         <BrowsePage key={"g:" + layer.genre} genre={layer.genre} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
       )}
@@ -741,8 +749,10 @@ export function Library({ me }: { me: Me }) {
         <PlaylistPage key={"pl:" + layer.playlist} id={layer.playlist} onPlay={playPlaylist}
           onClose={() => { setTabVersion((v) => v + 1); closePage(); }} />
       )}
-      {layer && "person" in layer && (
-        <BrowsePage key={"p:" + layer.person} person={layer.person} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
+      {layer && "artist" in layer && (
+        <BrowsePage key={"a:" + layer.artist} artist={layer.artist} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
+      )}
+      {layer && "person" in layer && (        <BrowsePage key={"p:" + layer.person} person={layer.person} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
       )}
 
       {opening && (

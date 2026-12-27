@@ -122,6 +122,30 @@ export interface PersonAnswer {
   discs: { id: string; role: string; kind: PersonRef["kind"] }[];
 }
 
+/** GET /api/artist?name=: an artist page's own part, from MusicBrainz and Wikipedia (only the name when nothing is known). */
+export interface ArtistAnswer {
+  name: string;
+  mbid: string;
+  type: string;
+  area: string;
+  begin_area: string;
+  begin: string;
+  end: string;
+  ended: boolean;
+  disambiguation: string;
+  genres: string[];
+  about: string;
+  about_url: string;
+  photo: string | null;
+}
+
+/** GET /api/disc/<id>/album: an album page's own part for a CD. */
+export interface AlbumAnswer {
+  artists: { name: string; mbid: string }[];
+  about: string;
+  about_url: string;
+}
+
 /** GET /api/disc/<id>: the disc page. */
 export interface DiscDetail extends Disc {
   tracks?: Track[];
