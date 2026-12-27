@@ -738,7 +738,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   "lib.rootEmpty": "O Docker não entrega nenhuma pasta ao StreamISO: aponte x-discs no docker-compose.yml para a pasta com os seus discos e rode docker compose up -d.",
   "lib.moreFolders": "Pastas demais para listar todas.",
   "lib.foldersFailed": "Não foi possível listar as pastas",
-  "set.tmdbKeyHelp": "Gratuita no themoviedb.org (Configurações > API). Sem ela, DVDs e Blu-rays ficam sem capa e sem detalhes; CDs de áudio usam o MusicBrainz, que não precisa de chave.",
+  "set.tmdbKeyHelp": "Gratuita no themoviedb.org (Configurações > API). Sem ela, DVDs e Blu-rays ficam sem capa e sem detalhes; CDs de áudio usam o MusicBrainz, que pede um contato em vez de uma chave.",
   "set.tmdbLanguageHelp": "Como o TMDB escreve: en-US, pt-BR, es-ES… Ao mudar, os detalhes são buscados de novo.",
   "set.contactHelp": "Um e-mail ou endereço web que o MusicBrainz pede aos aplicativos nas buscas de CDs de áudio. Sem ele, o MusicBrainz recusa a maioria delas, e o “Buscar como” fica desligado para CDs.",
   "set.video": "Qualidade do vídeo",
