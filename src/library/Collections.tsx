@@ -53,7 +53,7 @@ function usePage(onClose: () => void) {
 export function CollectionsPage({ collections, open, onClose }: { collections: Collection[]; open(key: string): void; onClose(): void }) {
   const { pageRef, backRef, onKey } = usePage(onClose);
   return (
-    <div class="dp browse" ref={pageRef} role="dialog" aria-labelledby="bp-title" onKeyDown={onKey}>
+    <div class="dp browse coll-page" ref={pageRef} role="dialog" aria-labelledby="bp-title" onKeyDown={onKey}>
       <Back to={backRef} onClose={onClose} />
       <h1 id="bp-title" class="bp-genre">{t("section.collections")}</h1>
       {collections.length > 0

@@ -755,7 +755,11 @@ a.dp-score:hover { text-decoration: underline; }
 .coll-covers img + img { margin-left: -1.625rem; }
 .coll-covers img:nth-child(1) { z-index: 3; }
 .coll-covers img:nth-child(2) { z-index: 2; }
-.coll-page .bp-body { position: relative; padding-top: 5rem; }
+/* their pages: the name beside the way back, right under the top bar */
+.coll-page.browse { padding-top: 1.125rem; }
+.coll-page .bp-body { position: relative; }
+.coll-page .bp-genre { margin: 0 0 0.375rem 2.75rem; }
+.coll-page .dp-facts { justify-content: flex-start; margin: 0 0 1.75rem 2.75rem; }
 @media (max-width: 40rem) {
   .coll-name { font-size: 1.1875rem; }
   .coll-text { left: 0.875rem; right: 8.5rem; bottom: 0.75rem; }
