@@ -141,6 +141,16 @@ export function TmdbFields({ values, set }: { values: SettingsValues; set(change
   );
 }
 
+/** The contact for MusicBrainz (also in the setup, when a library has audio CDs). */
+export function ContactField({ values, set }: { values: SettingsValues; set(change: Partial<SettingsValues>): void }) {
+  return (
+    <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
+      <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
+        onInput={(e) => set({ musicbrainz_contact: text(e) })} />
+    </Field>
+  );
+}
+
 const SOURCE_NAMES: Record<string, string> = { tmdb: "TMDB", tvdb: "TVDB", fanart: "fanart.tv", anilist: "AniList" };
 const SOURCE_LISTS: (keyof SourceOrder)[] = ["details", "episodes", "logos", "backdrops", "characters"];
 
@@ -356,10 +366,7 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       </Field>
       <h4>MusicBrainz</h4>
       <SourceCredit href="https://musicbrainz.org/" text={t("src.creditMusicbrainz")} />
-      <Field id="musicbrainz_contact" help={t("set.contactHelp")}>
-        <input id="set-musicbrainz_contact" type="text" maxLength={200} value={values.musicbrainz_contact}
-          onInput={(e) => set({ musicbrainz_contact: text(e) })} />
-      </Field>
+      <ContactField values={values} set={set} />
       <h4>AniList</h4>
       <SourceCredit href="https://anilist.co/" text={t("src.anilist")} />
       <h4>{t("src.orderTitle")}</h4>

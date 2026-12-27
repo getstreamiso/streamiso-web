@@ -737,7 +737,7 @@ export const en = {
   "lib.rootEmpty": "Docker gives StreamISO no folder: set x-discs in docker-compose.yml to the folder with your discs, then run docker compose up -d.",
   "lib.moreFolders": "Too many folders to list them all.",
   "lib.foldersFailed": "Could not list the folders",
-  "set.tmdbKeyHelp": "Free at themoviedb.org (Settings > API). Without it, DVDs and Blu-rays get no cover or details; audio CDs use MusicBrainz, which needs no key.",
+  "set.tmdbKeyHelp": "Free at themoviedb.org (Settings > API). Without it, DVDs and Blu-rays get no cover or details; audio CDs use MusicBrainz, which asks for a contact instead of a key.",
   "set.tmdbLanguageHelp": "As TMDB writes it: en-US, pt-BR, es-ES… Changing it fetches the details again.",
   "set.contactHelp": "An e-mail or web address MusicBrainz asks applications to send with audio CD lookups. Without it, MusicBrainz refuses most of them, and “Search as” is off for CDs.",
   "set.video": "Video quality",

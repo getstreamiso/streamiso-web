@@ -1,11 +1,12 @@
-// The first run: the interface's language, the administrator's account, the libraries (the media folders), TMDB,
+// The first run: the interface's language, the administrator's account, the libraries (the media folders), TMDB
+// (and the contact for MusicBrainz, when a library has audio CDs),
 // the DVD languages, and done. The account is made at the second step (POST /api/setup), which logs the browser in; the
 // later steps change the settings as that administrator (PUT /api/settings).
 import { useEffect, useState } from "preact/hooks";
 import { api, errorText, json } from "../shared/api";
 import { currentLang, setLang, t } from "../shared/i18n";
 import type { Lang } from "../shared/i18n";
-import { DiscLanguages, loadSettings, saveSettings, Suggestions, TmdbFields } from "./Settings";
+import { ContactField, DiscLanguages, loadSettings, saveSettings, Suggestions, TmdbFields } from "./Settings";
 import type { SettingsValues } from "./Settings";
 import { LibraryEditor } from "./Libraries";
 import { UsernameInput } from "./Invites";
@@ -25,6 +26,7 @@ export function Setup() {
   const [busy, setBusy] = useState(false);
   const [values, setValues] = useState<SettingsValues | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const hasMusic = !!values?.libraries.some((l) => l.kind === "music");
   const set = (change: Partial<SettingsValues>) => setValues((v) => (v ? { ...v, ...change } : v));
 
   useEffect(() => {
@@ -140,11 +142,15 @@ export function Setup() {
         )}
 
         {step === 4 && values && (
-          <form onSubmit={(e) => saveStep(e, { tmdb_key: values.tmdb_key, tmdb_language: values.tmdb_language }, 5)}>
+          <form onSubmit={(e) => saveStep(e, {
+            tmdb_key: values.tmdb_key, tmdb_language: values.tmdb_language,
+            ...(hasMusic ? { musicbrainz_contact: values.musicbrainz_contact } : {}),
+          }, 5)}>
             <h2>{t("set.metadata")}</h2>
             <p>{t("setup.meta.text")}</p>
             <Suggestions />
             <TmdbFields values={values} set={set} />
+            {hasMusic && <ContactField values={values} set={set} />}
             <p class="error" hidden={!error}>{error}</p>
             <div class="actions">
               <button type="button" onClick={() => { setError(""); setStep(5); }}>{t("setup.skip")}</button>
