@@ -21,6 +21,7 @@ import { Activity } from "./Activity";
 import { StatsSection } from "./Stats";
 import { Dashboard } from "./Dashboard";
 import { Backups } from "./Backups";
+import { Logs } from "./Logs";
 
 function value(e: Event): string {
   return (e.target as HTMLInputElement).value;
@@ -248,12 +249,12 @@ function UsersAndInvites({ me }: { me: Me }) {
 }
 
 /** The sections of the page, in the menu on the left: one's own, then the server's (administrators). */
-type Section = "profile" | "devices" | "dashboard" | "users" | "keys" | "stats" | "activity" | "tasks" | "backups" | SettingsSection;
+type Section = "profile" | "devices" | "dashboard" | "users" | "keys" | "stats" | "activity" | "tasks" | "backups" | "logs" | SettingsSection;
 const OWN: Section[] = ["profile", "devices"];
-const SERVER: Section[] = ["dashboard", "users", "keys", ...SETTINGS_SECTIONS, "stats", "activity", "tasks", "backups"];
+const SERVER: Section[] = ["dashboard", "users", "keys", ...SETTINGS_SECTIONS, "stats", "activity", "logs", "tasks", "backups"];
 
 const SECTION_ICON: Record<Section, IconName> = {
-  profile: "person", devices: "devices", users: "users", keys: "key", dashboard: "dashboard", stats: "chart", activity: "history", tasks: "schedule", backups: "backup",
+  profile: "person", devices: "devices", users: "users", keys: "key", dashboard: "dashboard", stats: "chart", activity: "history", tasks: "schedule", backups: "backup", logs: "article",
   libraries: "libraries", sources: "info", playback: "playback", video: "tune", access: "lock", jellyfin: "link",
 };
 
@@ -267,6 +268,7 @@ function sectionTitle(s: Section): string {
   if (s === "stats") return t("stats.title");
   if (s === "dashboard") return t("dash.title");
   if (s === "backups") return t("bk.title");
+  if (s === "logs") return t("logs.title");
   return t(SECTION_TITLE[s]);
 }
 
@@ -337,6 +339,7 @@ export function Account({ me: first }: { me: Me }) {
           {section === "activity" && me.admin && <Activity />}
           {section === "tasks" && me.admin && <Tasks />}
           {section === "backups" && me.admin && <Backups />}
+          {section === "logs" && me.admin && <Logs />}
           {me.admin && (
             <div hidden={!isSettings}>
               <Settings section={isSettings ? (section as SettingsSection) : "libraries"} onSection={go} />

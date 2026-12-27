@@ -175,7 +175,7 @@ export function Dashboard() {
           </p>
         </Card>
 
-        <Card title={t("dash.problems")}>
+        <Card title={t("dash.problems")} href="#logs">
           {info.problems.length === 0 ? <p class="muted small">{t("dash.noProblems")}</p> : (
             <ul class="dash-list dash-problems">
               {info.problems.map((p, i) => (
