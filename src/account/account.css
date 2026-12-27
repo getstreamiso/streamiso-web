@@ -74,6 +74,8 @@
 .acc-kinds { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.5rem; }
 .panel .acc-kinds label.check { margin-top: 0; }
 .dev-list .dev-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.acc-page select.dev-quality { display: inline-block; width: auto; margin-top: 0; padding: 0.375rem 0.5rem; font-size: 0.875rem; }
+.dev-list li { flex-wrap: wrap; }
 .dev-list .dev-text > span { overflow: hidden; text-overflow: ellipsis; }
 .dev-list .tag { white-space: nowrap; }
 .acc-users .tag-muted { color: var(--text); background: var(--panel-2); }

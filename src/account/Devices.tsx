@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api, errorText, json } from "../shared/api";
 import { currentLang, t } from "../shared/i18n";
+import { QUALITIES, qualityLabel } from "../shared/quality";
 
 export interface Device {
   id: number;
@@ -14,6 +15,8 @@ export interface Device {
   seen: number;
   current: boolean;
   user?: { id: number; name: string };
+  /** The most a disc opened from it plays at; "" for its user's choice (not for API keys). */
+  quality?: string;
 }
 
 /** A browser's name and system, from its User-Agent ("Firefox on Windows"); "" when it says nothing known. */
@@ -48,7 +51,7 @@ function deviceName(d: Device): string {
   return d.name || describeAgent(d.agent) || (d.kind === "app" ? t("dev.anApp") : t("dev.aBrowser"));
 }
 
-function DeviceRow({ d, everyone, onRevoke }: { d: Device; everyone: boolean; onRevoke(d: Device): void }) {
+function DeviceRow({ d, everyone, onRevoke, onQuality }: { d: Device; everyone: boolean; onRevoke(d: Device): void; onQuality(d: Device, q: string): void }) {
   const details = [t(d.kind === "app" ? "dev.kindApp" : "dev.kindWeb"), t("dev.seen", { when: ago(d.seen) })];
   if (d.addr) details.push(d.addr);
   return (
@@ -60,6 +63,10 @@ function DeviceRow({ d, everyone, onRevoke }: { d: Device; everyone: boolean; on
       </span>
       {d.current && <span class="tag">{t("dev.this")}</span>}
       <div class="spacer" />
+      <select class="dev-quality" aria-label={t("quality.device", { name: deviceName(d) })} title={t("quality.title")} value={d.quality || ""}
+        onChange={(e) => onQuality(d, (e.target as HTMLSelectElement).value)}>
+        {QUALITIES.map((q) => <option key={q} value={q}>{qualityLabel(q, true)}</option>)}
+      </select>
       {!d.current && <button type="button" onClick={() => onRevoke(d)}>{t("dev.logOut")}</button>}
     </li>
   );
@@ -140,6 +147,16 @@ export function Devices({ everyone, version = 0 }: { everyone: boolean; version?
     }
   }
 
+  async function quality(d: Device, q: string) {
+    try {
+      await api(base + "/" + d.id, json("PUT", { quality: q }));
+      setError("");
+      setList((l) => l && l.map((x) => (x.id === d.id ? { ...x, quality: q } : x)));
+    } catch (err) {
+      setError(errorText(err, t("ed.saveFailed")));
+    }
+  }
+
   return (
     <section class="panel" id="devices">
       <h3>{everyone ? t("dev.everyone") : t("dev.title")}</h3>
@@ -147,7 +164,7 @@ export function Devices({ everyone, version = 0 }: { everyone: boolean; version?
       {list === null && !error && <p class="muted">{t("loading")}</p>}
       {list && (
         <ul class="acc-users dev-list">
-          {list.map((d) => <DeviceRow key={d.id} d={d} everyone={everyone} onRevoke={revoke} />)}
+          {list.map((d) => <DeviceRow key={d.id} d={d} everyone={everyone} onRevoke={revoke} onQuality={quality} />)}
         </ul>
       )}
       <p class="error" hidden={!error}>{error}</p>
