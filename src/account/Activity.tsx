@@ -31,6 +31,7 @@ export function lineText(a: ActivityLine): string {
   if (a.kind === "play" && !a.disc) return t("act.text.playlist", vars);
   if (a.kind === "cover") return t(("act.text.cover." + (a.detail || "upload")) as Key, vars);
   if (a.kind === "login") return t(a.detail === "app" ? "act.text.loginApp" : "act.text.login", vars);
+  if (a.kind === "backup_restored" && !a.detail) return t("act.text.backup_uploaded", vars);
   if (a.kind === "task_run") return t("act.text.task_run", { ...vars, detail: taskName(a.detail) });
   const key = "act.text." + a.kind;
   return has(key) ? t(key, vars) : a.user + " · " + a.kind; // a kind newer than this page
