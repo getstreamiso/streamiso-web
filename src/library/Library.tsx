@@ -181,6 +181,7 @@ export function Library({ me }: { me: Me }) {
   const filterRef = useRef<HTMLInputElement>(null);
   const unfolding = useRef<{ before: Places; group: string | null } | null>(null);
   const folding = useRef(false);
+  const renamed = useRef(""); // the key a collection had before its page renamed it: its page goes on with the new one
   const firstLoad = useRef(true);
   // after the next render: what gets the focus
   const focusNext = useRef<{ id?: string; group?: string; inGroup?: string } | null>(null);
@@ -338,7 +339,7 @@ export function Library({ me }: { me: Me }) {
 
   // A page whose disc (or collection) is gone (removed, renamed away) closes.
   useEffect(() => {
-    if (data && layer && (("disc" in layer && !page) || ("collection" in layer && !collectionPage))) closePage();
+    if (data && layer && (("disc" in layer && !page) || ("collection" in layer && !collectionPage && renamed.current !== layer.collection))) closePage();
   }, [data, layer, page, collectionPage]);
 
   useEffect(() => {
@@ -490,6 +491,15 @@ export function Library({ me }: { me: Me }) {
   }
 
   const openCollection = (key: string) => push({ collection: key });
+
+  // A collection edited in its page: the page goes on with its new key, or closes when it is no more.
+  async function collectionSaved(old: string, key: string) {
+    renamed.current = key && key !== old ? old : "";
+    await load();
+    if (!key || key === old) return;
+    history.replaceState(history.state, "", layerPath({ collection: key }));
+    setLayer({ collection: key });
+  }
 
   // Back to what was under the page; a page opened from its address has nothing under it: its tab shows.
   function closePage() {
@@ -786,7 +796,8 @@ export function Library({ me }: { me: Me }) {
         <CollectionsPage collections={collections} open={openCollection} onClose={closePage} />
       )}
       {collectionPage && (
-        <CollectionPage key={"c:" + collectionPage.key} c={collectionPage} aliases={aliases} actions={actions} onClose={closePage} />
+        <CollectionPage key={"c:" + collectionPage.key} c={collectionPage} aliases={aliases} actions={actions}
+          all={discs} onSaved={me.can_edit ? (key) => collectionSaved(collectionPage.key, key) : null} onClose={closePage} />
       )}
       {layer && "decade" in layer && (
         <BrowsePage key={"y:" + layer.decade} decade={layer.decade} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
