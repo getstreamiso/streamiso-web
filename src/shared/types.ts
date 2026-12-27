@@ -259,6 +259,8 @@ export interface PlayerStatus {
   abs?: number;
   /** the playlist playing, if any */
   playlist?: QueuePlaying;
+  /** where the DVD title's opening and credits are (seconds), and the episode after it (0: none) */
+  skip?: { intro?: [number, number]; credits?: number; next: number };
 }
 
 /** The playlist a session plays: the item playing (index in what plays, pos in the playlist) and how many. */

@@ -29,7 +29,7 @@ export interface Task {
   next: number;
 }
 
-const TASK_NAMES = ["scan", "metadata", "thumbs", "avatars", "cleanup", "backup", "optimize", "updates", "activity"] as const;
+const TASK_NAMES = ["scan", "metadata", "thumbs", "segments", "avatars", "cleanup", "backup", "optimize", "updates", "activity"] as const;
 type TaskName = (typeof TASK_NAMES)[number];
 const known = (id: string): id is TaskName => (TASK_NAMES as readonly string[]).indexOf(id) !== -1;
 
@@ -72,6 +72,7 @@ export function detailsText(id: string, run: TaskRun): string {
     case "scan": return t("task.found.scan", { discs: n("discs"), dvds: n("dvds") }) + (n("unreadable") ? " · " + t("task.found.unreadable", { n: n("unreadable") }) : "");
     case "metadata": return t("task.found.metadata", { refreshed: n("refreshed"), found: n("found"), photos: n("photos") }) + (n("failed") ? " · " + t("task.found.failed", { n: n("failed") }) : "");
     case "thumbs": return t("task.found.thumbs", { n: n("made") });
+    case "segments": return t("task.found.segments", { discs: n("discs"), openings: n("openings"), credits: n("credits") });
     case "avatars": return t("task.found.avatars", { n: n("avatars"), titles: n("titles") }) + (n("failed") ? " · " + t("task.found.failed", { n: n("failed") }) : "");
     case "cleanup": return t("task.found.cleanup", { n: n("files"), size: bytes(n("bytes")) });
     case "backup": return String(d.file || "");

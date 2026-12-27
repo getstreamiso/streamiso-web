@@ -11,6 +11,7 @@ import { NavPad } from "./NavPad";
 import { GROUP_ICON, GroupOverlay, GroupPanel } from "./GroupPanel";
 import { controllerNames } from "./together";
 import { holdTip } from "./tip";
+import { skipNow } from "./skip";
 
 const ICON = {
   play: <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>,
@@ -52,6 +53,7 @@ export function Player({ ctl }: { ctl: PlayerController }) {
   }, []);
   const s = ctl.s;
   const st = s.status || ({ state: "" } as NonNullable<typeof s.status>);
+  const skip = skipNow(s.status);
   const seekRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const tracksRef = useRef<HTMLOListElement>(null);
@@ -163,6 +165,13 @@ export function Player({ ctl }: { ctl: PlayerController }) {
         <span class="name" id="start-name">{s.title}</span>
         <span class="sub" id="start-sub">{s.resumeAt ? t("pl.continueFrom", { time: fmtTime(s.resumeAt) }) : ""}</span>
       </button>
+
+      {skip && (!s.group || s.group.can_control) && (
+        <button id="skip" type="button" class="skip-btn" onClick={() => ctl.cmd("skip", skip)}>
+          {t(skip === "intro" ? "pl.skipIntro" : st.skip && st.skip.next ? "pl.skipCreditsNext" : "pl.skipCredits")}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
+        </button>
+      )}
 
       <div id="ui" class={s.uiOpen ? "" : "hidden"}>
         <div class="bar top" onPointerEnter={over(true)} onPointerLeave={over(false)}>
