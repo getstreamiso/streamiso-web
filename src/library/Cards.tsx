@@ -12,6 +12,8 @@ export interface DiscActions {
   /** Opens the page of a genre (a tag), or of a person (TMDB's id). */
   openGenre(tag: string): void;
   openPerson(id: number): void;
+  /** Opens the page of an artist, by the name on their CDs. */
+  openArtist(name: string): void;
   /** start: a DVD's title and chapter, instead of where it was left */
   /** together: watching together on from the start (Watch together on the disc's page). */
   play(d: Disc, resume: boolean, start?: StartAt, together?: boolean): void;

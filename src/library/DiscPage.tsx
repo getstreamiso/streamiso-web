@@ -3,7 +3,7 @@
 // tagline, synopsis and genres, a CD's tracks or a DVD's titles, its cast and crew along a row, and the file. It opens over the library from a card,
 // and Back (the browser's, the remote's) or Escape closes it.
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Disc, DiscDetail, DiscLangs, DVDEpisodes, DVDTitle, PersonRef } from "../shared/types";
+import type { AlbumAnswer, Disc, DiscDetail, DiscLangs, DVDEpisodes, DVDTitle, PersonRef } from "../shared/types";
 import { api, json } from "../shared/api";
 import { useSave } from "../shared/SaveButton";
 import { fmtTime, formatSize } from "../shared/format";
@@ -18,6 +18,8 @@ interface Props {
   disc: Disc; // kept fresh by the library after each reload
   /** the other films of its collection, in the order they came out */
   collection: Disc[];
+  /** a CD's: the artist's other CDs, the oldest first */
+  byArtist: Disc[];
   aliases: Record<string, string>;
   actions: DiscActions;
   onClose(): void;
@@ -94,13 +96,14 @@ function given(v: unknown): boolean {
 
 const PLAY = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z" /></svg>;
 
-export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Props) {
+export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onClose }: Props) {
   const [tracks, setTracks] = useState<DiscDetail["tracks"]>(undefined);
   const [dvd, setDvd] = useState<DiscDetail["dvd"]>(undefined);
   const [langs, setLangs] = useState<{ chosen: DiscLangs; defaults: DiscLangs } | null>(null);
   const [people, setPeople] = useState<PersonRef[]>([]);
   const [credits, setCredits] = useState<string[]>([]);
   const [trailer, setTrailer] = useState(false);
+  const [album, setAlbum] = useState<AlbumAnswer | null>(null);
   const playRef = useRef<HTMLButtonElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -116,6 +119,9 @@ export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Pro
     setLangs(null);
     setPeople([]);
     setCredits([]);
+    setAlbum(null);
+    // an album's description, from Wikipedia: asked apart, since it may wait on MusicBrainz
+    if (d.kind === "cd") api<AlbumAnswer>("/api/disc/" + d.id + "/album").then(setAlbum, () => undefined);
     api<DiscDetail>("/api/disc/" + d.id).then((x) => {
       setCredits(x.credits || []);
       setTracks(x.tracks || []);
@@ -218,7 +224,6 @@ export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Pro
   }
 
   const facts: string[] = [];
-  if (cd && d.artist) facts.push(d.artist);
   if (d.year) facts.push(String(d.year));
   if (given(d.season)) facts.push(t("season", { n: d.season! }));
   if (given(d.disc)) facts.push(t("splash.disc", { n: d.disc! }));
@@ -249,6 +254,7 @@ export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Pro
             ? <h1 id="dp-title" class="dp-logo"><img src={d.logo} alt={d.title} /></h1>
             : <h1 id="dp-title">{d.title}</h1>}
           <p class="dp-facts">
+            {cd && d.artist && <span><button type="button" class="dp-genre dp-artist" title={t("dp.artistTip")} onClick={() => actions.openArtist(d.artist!)}>{d.artist}</button></span>}
             {facts.map((f, i) => <span key={i}>{f}</span>)}
             {d.age_rating && <span class="dp-age" title={t("dp.ageRating")}>{d.age_rating}</span>}
             {typeof d.rating === "number" && d.rating > 0 && <span class="dp-rating" title={t("dp.rating")}>★ {d.rating.toFixed(1)}</span>}
@@ -290,6 +296,9 @@ export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Pro
 
           {d.tagline && <p class="dp-tagline">{d.tagline}</p>}
           {d.synopsis && <p class="dp-synopsis">{d.synopsis}</p>}
+          {cd && !d.synopsis && album?.about && (
+            <p class="dp-synopsis dp-about">{album.about}{album.about_url && <>{" "}<a href={album.about_url} target="_blank" rel="noopener noreferrer" class="muted">Wikipedia</a></>}</p>
+          )}
           {tags.length > 0 && (
             <p class="dp-genres"><span class="muted">{t("ed.genres")}</span>{" "}
               {tags.map((g, i) => (
@@ -322,6 +331,12 @@ export function DiscPage({ disc: d, collection, aliases, actions, onClose }: Pro
       </div>
 
       <div class="dp-below">
+        {byArtist.length > 0 && d.artist && (
+          <section class="dp-collection dp-by-artist">
+            <h2>{t("dp.moreBy", { name: d.artist })}</h2>
+            <div class="cards" role="list">{byArtist.map((o) => <DiscItem key={o.id} d={o} aliases={aliases} actions={actions} />)}</div>
+          </section>
+        )}
         {collection.length > 0 && d.collection && (
           <section class="dp-collection">
             <h2>{t("dp.collection", { name: d.collection.name })}</h2>

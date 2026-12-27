@@ -1,8 +1,9 @@
-// The page of a genre, or of a person (as a disc's page: their photo, their facts, links to IMDb and TMDB and their
-// biography, from TMDB): the discs of the library with it, or with them, below. It opens over the library (or a disc's page) as a step in the history, like a disc's page.
+// The page of a genre, of a person (as a disc's page: their photo, their facts, links to IMDb and TMDB and their
+// biography, from TMDB), or of an artist (the same from MusicBrainz and Wikipedia): the discs of the library with it,
+// or with them (an artist's CDs, by the name on them), below. It opens over the library (or a disc's page) as a step in the history, like a disc's page.
 import { Fragment } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Disc, PersonAnswer } from "../shared/types";
+import type { ArtistAnswer, Disc, PersonAnswer } from "../shared/types";
 import { api } from "../shared/api";
 import { pageTitle } from "../shared/pageTitle";
 import { currentLang, has, t, tn } from "../shared/i18n";
@@ -10,10 +11,12 @@ import { DiscItem } from "./Cards";
 import type { DiscActions } from "./Cards";
 import { discTags } from "./catalog";
 import { Face } from "./DiscPage";
+import { albumsOf, yearsText } from "./music";
 
 interface Props {
   genre?: string;
   person?: number;
+  artist?: string;
   discs: Disc[];
   aliases: Record<string, string>;
   actions: DiscActions;
@@ -36,8 +39,9 @@ export function yearsBetween(from: string, to?: string | null): number {
   return n;
 }
 
-export function BrowsePage({ genre, person, discs, aliases, actions, onClose }: Props) {
+export function BrowsePage({ genre, person, artist, discs, aliases, actions, onClose }: Props) {
   const [who, setWho] = useState<PersonAnswer | null>(null);
+  const [art, setArt] = useState<ArtistAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [wholeBio, setWholeBio] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -47,9 +51,14 @@ export function BrowsePage({ genre, person, discs, aliases, actions, onClose }: 
     if (person === undefined) return;
     api<PersonAnswer>("/api/person/" + person).then(setWho, () => setFailed(true));
   }, [person]);
+  useEffect(() => {
+    if (artist === undefined) return;
+    api<ArtistAnswer>("/api/artist?name=" + encodeURIComponent(artist)).then(setArt, () => setFailed(true));
+  }, [artist]);
 
   const list = genre !== undefined
     ? discs.filter((d) => discTags(aliases, d).includes(genre))
+    : artist !== undefined ? albumsOf(discs, artist)
     : who ? who.discs.map((x) => discs.find((d) => d.id === x.id)).filter((d): d is Disc => !!d) : [];
 
   // the first disc once there is one, else the way back
@@ -60,7 +69,7 @@ export function BrowsePage({ genre, person, discs, aliases, actions, onClose }: 
     if (first) {
       first.focus({ preventScroll: true }); // the person's details stay in sight
       focused.current = true;
-    } else if (genre !== undefined || who || failed) {
+    } else if (genre !== undefined || artist !== undefined || who || failed) {
       backRef.current?.focus();
       focused.current = true;
     }
@@ -125,6 +134,60 @@ export function BrowsePage({ genre, person, discs, aliases, actions, onClose }: 
         : <p class="muted">{t("bp.none")}</p>}
     </section>
   );
+
+  if (artist !== undefined) {
+    const kind = art?.type && has("ar.type." + art.type) ? t(("ar.type." + art.type) as "ar.type.Group") : "";
+    const person = art?.type === "Person" || art?.type === "Character";
+    const lines: [string, string][] = [];
+    if (art) {
+      const full = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) ? dateText(s) : s.slice(0, 4);
+      if (person && art.begin) lines.push([t("bp.birth"), full(art.begin) + (art.begin_area ? " · " + art.begin_area : "")]);
+      if (person && art.end) lines.push([t("bp.death"), full(art.end)]);
+      if (!person && art.begin) lines.push([t("ar.active"), yearsText(art.begin, art.end, art.ended)]);
+      if (art.area) lines.push([t("ar.from"), art.area]);
+      if (art.genres.length) lines.push([t("ed.genres"), art.genres.join(", ")]);
+    }
+    const about = (art?.about || "").split(/\n+/).filter(Boolean);
+    const longAbout = about.join(" ").length > 700;
+    return (
+      <div class={"dp browse bp-person-page bp-artist-page" + (art?.photo ? " has-backdrop" : "")} ref={pageRef} role="dialog"
+        aria-labelledby="bp-title" onKeyDown={onKey}>
+        <div class="dp-hero">{art?.photo && <div class="dp-blur" style={{ backgroundImage: "url(" + JSON.stringify(art.photo) + ")" }} />}</div>
+        {back}
+        <div class="dp-body">
+          <div class="dp-cover fill bp-photo">
+            <Face photo={art?.photo || null} name={artist} lazy={false} />
+          </div>
+          <div class="dp-main">
+            <h1 id="bp-title">{artist}</h1>
+            {(kind || art?.disambiguation) && <p class="dp-facts">{kind && <span>{kind}</span>}{art?.disambiguation && <span>{art.disambiguation}</span>}</p>}
+            {lines.length > 0 && <dl class="bp-facts">{lines.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>}
+            {art?.mbid && (
+              <p class="bp-links">
+                <a href={"https://musicbrainz.org/artist/" + encodeURIComponent(art.mbid)} target="_blank" rel="noopener noreferrer">MusicBrainz</a>
+                {art.about_url && <a href={art.about_url} target="_blank" rel="noopener noreferrer">Wikipedia</a>}
+              </p>
+            )}
+            {about.length > 0 && (
+              <div class={"bp-bio" + (longAbout && !wholeBio ? " clamped" : "")}>
+                {about.map((para, i) => <p key={i}>{para}</p>)}
+              </div>
+            )}
+            {longAbout && <button type="button" class="bp-more" onClick={() => setWholeBio(!wholeBio)}>{t(wholeBio ? "bp.less" : "bp.more")}</button>}
+          </div>
+        </div>
+        <div class="bp-below">
+          <section class="group bp-discs">
+            <h2>{t("ar.albums")}<span class="count">{String(list.length)}</span></h2>
+            {list.length > 0
+              ? <div class="cards" role="list">{list.map((d) => <DiscItem key={d.id} d={d} aliases={aliases} actions={actions} />)}</div>
+              : <p class="muted">{t("bp.none")}</p>}
+          </section>
+          {art?.mbid && <p class="muted small bp-credit">{tn("ar.albumCount", list.length)} · MusicBrainz{art.about ? " · Wikipedia" : ""}</p>}
+        </div>
+      </div>
+    );
+  }
 
   if (genre !== undefined) {
     return (
