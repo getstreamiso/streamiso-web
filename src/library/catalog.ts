@@ -32,14 +32,21 @@ export interface SeasonInfo {
   disc: number | null | undefined;
 }
 
-/** Several discs shown as one card: a season, a film on several discs, or a collection. */
+/** Several discs shown as one card: a season, or a film on several discs. */
 export interface Group {
   key: string;
   name: string;
   season: number | null;
-  /** a collection's ("Harry Potter"): its films in the order they came out */
-  collection?: boolean;
   discs: Disc[];
+}
+
+/** The films of a collection ("Harry Potter"), in the order they came out: a wide card above the library's others. */
+export interface Collection {
+  key: string;
+  name: string;
+  discs: Disc[];
+  /** how many films (or seasons) those discs are */
+  films: number;
 }
 
 export type Item = Disc | Group;
@@ -137,14 +144,69 @@ export function byYear(a: Disc, b: Disc): number {
   return num(a.year, 99999) - num(b.year, 99999) || byDiscNumber(a, b);
 }
 
-/** The card a disc shares with others: its collection's, else its season's (or its film's on several discs). */
-export function groupOf(d: Disc): { key: string; name: string; season: number | null; collection?: boolean } | null {
-  if (d.collection) return { key: "collection:" + d.collection.key, name: d.collection.name, season: null, collection: true };
-  return seasonOf(d);
+/** The card a disc shares with others: its season's, or its film's on several discs. The numbered discs of a
+ * collection that came out in the same year are one film, even if their titles differ. */
+export function groupOf(d: Disc): SeasonInfo | null {
+  const s = seasonOf(d);
+  if (s && s.season === null && d.collection && d.year) return { ...s, key: "film:" + d.collection.key + "@" + d.year };
+  return s;
+}
+
+/** A collection's name without the word TMDB ends it with ("Jurassic Park: Coleção"); one named in the editor as it is. */
+export function collectionName(c: { key: string; name: string }): string {
+  if (c.key.indexOf("tmdb:") !== 0) return c.name;
+  return c.name.replace(/[\s:\-–(\[]+(?:the\s+)?(?:cole[cç][aã]o|colecci[oó]n|collection)[)\]]?$/i, "").trim() || c.name;
+}
+
+/** The collections with two films or more among the discs, by name. The discs of one film alone are none, unless the
+ * collection was named in the editor. */
+export function collectionsOf(discs: Disc[]): Collection[] {
+  const by: Record<string, Collection> = {};
+  for (const d of discs) {
+    if (!d.collection) continue;
+    const k = d.collection.key;
+    (by[k] = by[k] || { key: k, name: collectionName(d.collection), discs: [], films: 0 }).discs.push(d);
+  }
+  const out = Object.keys(by).map((k) => by[k]);
+  for (const c of out) {
+    c.discs.sort(byYear);
+    c.films = new Set(c.discs.map((d) => groupOf(d)?.key || d.id)).size;
+  }
+  return out.filter((c) => c.films > 1 || (c.discs.length > 1 && c.key.indexOf("tmdb:") !== 0))
+    .sort((a, b) => cmpText(a.name, b.name));
+}
+
+/** The years of a collection's films: "2001–2011", or one year, or "". */
+export function yearSpan(discs: Disc[]): string {
+  const years = discs.map((d) => d.year).filter((y): y is number => typeof y === "number" && y > 0);
+  if (!years.length) return "";
+  const lo = Math.min(...years), hi = Math.max(...years);
+  return lo === hi ? String(lo) : lo + "–" + hi;
+}
+
+/** The line under a collection's name: "1993–2001 · 3 films" (discs, when it holds more than films). */
+export function collectionText(c: Collection): string {
+  const onlyFilms = c.discs.every((d) => d.kind !== "cd" && !(seasonOf(d)?.season));
+  const seen = c.discs.filter((d) => d.watched).length;
+  return [
+    yearSpan(c.discs),
+    onlyFilms ? tn("films", c.films) : tn("discs", c.discs.length),
+    seen ? t("group.seenOf", { seen, total: c.discs.length }) : "",
+  ].filter(Boolean).join(" · ");
+}
+
+/** What a collection's card shows: the first film's picture that has one, and a cover of each of the first films. */
+export function collectionArt(c: Collection): { backdrop: string | null; covers: Disc[] } {
+  const seen: Record<string, boolean> = {};
+  const covers = c.discs.filter((d) => {
+    const k = groupOf(d)?.key || d.id;
+    return seen[k] ? false : (seen[k] = true);
+  });
+  return { backdrop: c.discs.find((d) => d.backdrop)?.backdrop || null, covers: covers.slice(0, 3) };
 }
 
 /**
- * Replaces the discs of a collection or a season that appear more than once by a single group, kept at the place
+ * Replaces the discs of a season (or of a film) that appear more than once by a single group, kept at the place
  * of its first disc in the current sort order.
  */
 export function collapse(items: Disc[]): Item[] {
@@ -152,7 +214,7 @@ export function collapse(items: Disc[]): Item[] {
   for (const d of items) {
     const s = groupOf(d);
     if (!s) continue;
-    (groups[s.key] = groups[s.key] || { key: s.key, name: s.name, season: s.season, collection: s.collection, discs: [] }).discs.push(d);
+    (groups[s.key] = groups[s.key] || { key: s.key, name: s.name, season: s.season, discs: [] }).discs.push(d);
   }
   const out: Item[] = [];
   const placed: Record<string, boolean> = {};
@@ -165,7 +227,7 @@ export function collapse(items: Disc[]): Item[] {
     }
     if (placed[g.key]) continue;
     placed[g.key] = true;
-    g.discs.sort(g.collection ? byYear : byDiscNumber);
+    g.discs.sort(byDiscNumber);
     out.push(g);
   }
   return out;
@@ -368,7 +430,13 @@ export const GENRE_ROWS_FROM = 12, GENRE_ROW_MIN = 5, GENRE_ROWS = 4, GENRE_ROW_
  * few DVDs.
  */
 export function genreRows(items: Item[], aliases: Record<string, string>): { genre: string; discs: Disc[] }[] {
-  const cards = items.map((it) => (isGroup(it) ? it.discs.find((d) => !d.watched) || it.discs[0] : it)).filter((d) => d.kind !== "cd");
+  const films = items.map((it) => (isGroup(it) ? it.discs.find((d) => !d.watched) || it.discs[0] : it)).filter((d) => d.kind !== "cd");
+  const next: Record<string, Disc> = {}; // each collection's film to watch next
+  for (const d of films.filter((x) => x.collection).sort(byYear)) {
+    const k = d.collection!.key;
+    if (!next[k] || (next[k].watched && !d.watched)) next[k] = d;
+  }
+  const cards = films.filter((d) => !d.collection || next[d.collection.key] === d);
   if (cards.length < GENRE_ROWS_FROM) return [];
   const by: Record<string, { genre: string; discs: Disc[] }> = {};
   for (const d of cards) for (const g of discTags(aliases, d)) {
@@ -405,6 +473,8 @@ export function becauseRows(rows: BecauseRow[], pool: Disc[], list: Disc[]): { f
 }
 
 export interface Layout {
+  /** Above every section: the collections with a film in the tab, or named as the search. */
+  collections: Collection[];
   sections: Section[];
   /** How many discs the tab (or the search) holds. */
   count: string;
@@ -427,6 +497,14 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   for (const it of collapse(list)) if (isGroup(it)) for (const d of it.discs) grouped[d.id] = true;
   const rest = list.filter((d) => searching || !d.resume || grouped[d.id]);
 
+  // Every film of theirs, also from another library; one all watched goes with the watched discs.
+  const named = filter.trim().toLowerCase();
+  const inTab: Record<string, boolean> = {};
+  for (const d of pool) if (d.collection) inTab[d.collection.key] = true;
+  const collections = "favorites" in tab && !searching ? [] : collectionsOf(all).filter((c) => (searching
+    ? c.name.toLowerCase().indexOf(named) !== -1
+    : inTab[c.key] && !(prefs.hideWatched && c.discs.every((d) => d.watched))));
+
   const sections: Section[] = [];
   if (progress.length) {
     const onlyCd = progress.every((d) => d.kind === "cd");
@@ -448,15 +526,15 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   // then rows of the most common genres, in a library's tab
   const rows = !searching && prefs.genreRows && "library" in tab ? genreRows(collapse(rest), aliases) : [];
   for (const r of rows) sections.push({ title: r.genre, items: r.discs, progress: false, genre: r.genre });
-  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0 || recs.length > 0 || rows.length > 0;
+  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0 || recs.length > 0 || rows.length > 0 || collections.length > 0;
   for (const [kind, heading] of [["dvd", t("dvds")], ["cd", t("musicCds")]] as const) {
     const items = collapse(rest.filter((d) => d.kind === kind));
     if (items.length) sections.push({ title: showHeadings ? heading : "", items, progress: false });
   }
 
   let empty: Layout["empty"] = null;
-  if (searching && !list.length) empty = "no-match";
+  if (searching && !list.length) empty = collections.length ? null : "no-match";
   else if (!pool.length) empty = "favorites" in tab ? "no-favorites" : "none";
   else if (!list.length) empty = "all-watched";
-  return { sections, count: list.length ? tn("discs", list.length) : "", empty };
+  return { collections, sections, count: list.length ? tn("discs", list.length) : "", empty };
 }

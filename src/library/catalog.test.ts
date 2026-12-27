@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../shared/types";
-import { becauseRows, collapse, collectionNames, discTags, genreRows, GENRE_ROWS_FROM, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
+import { becauseRows, collapse, collectionArt, collectionName, collectionNames, collectionsOf, collectionText, discTags, genreRows, GENRE_ROWS_FROM, itemLetter, letterOf, letterTargets, isGroup, layout, nextUp, parseFilmDisc, parseTitle, resumeText, seasonOf, sorters, subText, tabDiscs, visibleList } from "./catalog";
 import { watcherNames } from "./WatchingNow";
 import { speedText } from "../shared/format";
 import type { Prefs, Tab } from "./catalog";
@@ -105,24 +105,48 @@ describe("groups", () => {
     expect(targets.B).toBeUndefined();
   });
 
-  it("collapses a collection's films into one card, in the order they came out", () => {
-    const hp = { key: "tmdb:1241", name: "Harry Potter" };
+  it("makes a collection of two films or more, in the order they came out", () => {
+    const hp = { key: "tmdb:1241", name: "Harry Potter: Coleção" };
     const a = disc({ title: "Alien" });
     const p3 = disc({ title: "Prisoner of Azkaban", year: 2004, collection: hp });
-    const p1 = disc({ title: "Philosopher's Stone", year: 2001, collection: hp });
-    const out = collapse([a, p3, p1]);
-    expect(out.length).toBe(2);
-    const g = out[1];
-    expect(isGroup(g) && g.collection && g.name === "Harry Potter" && g.discs.map((d) => d.id)).toEqual([p1.id, p3.id]);
-    // one film of a collection alone keeps its own card
-    expect(collapse([p1])).toEqual([p1]);
-    // a collection wins over the season its discs would be grouped in
-    const s1 = disc({ title: "Show S01 D1", collection: { key: "name:box", name: "Box" } });
-    const s2 = disc({ title: "Show S01 D2", collection: { key: "name:box", name: "Box" } });
-    const s3 = disc({ title: "Other", collection: { key: "name:box", name: "Box" } });
-    const box = collapse([s1, s2, s3]);
-    expect(box.length === 1 && isGroup(box[0]) && box[0].discs.length).toBe(3);
-    expect(collectionNames([p1, p3, s1, a])).toEqual(["Box", "Harry Potter"]);
+    const p1 = disc({ title: "Philosopher's Stone", year: 2001, collection: hp, backdrop: "/b" });
+    const [c, ...others] = collectionsOf([a, p3, p1]);
+    expect(others).toEqual([]);
+    expect([c.name, c.films, c.discs.map((d) => d.id)]).toEqual(["Harry Potter", 2, [p1.id, p3.id]]);
+    expect(collectionText(c)).toBe("2001–2004 · 2 films");
+    expect(collectionArt(c)).toEqual({ backdrop: "/b", covers: [p1, p3] });
+    expect(collapse([a, p3, p1])).toEqual([a, p3, p1]); // each film keeps its own card
+    expect(collectionsOf([p1])).toEqual([]);
+    expect(collectionNames([p1, p3, a])).toEqual(["Harry Potter: Coleção"]);
+  });
+  it("takes the discs of one film as no collection of TMDB's, but as one named in the editor", () => {
+    const mulan = { key: "tmdb:87236", name: "Mulan: Coleção" };
+    const d1 = disc({ title: "Mulan", year: 1998, disc: 1, collection: mulan });
+    const d2 = disc({ title: "Mulan (bonus)", year: 1998, disc: 2, collection: mulan });
+    expect(collectionsOf([d1, d2])).toEqual([]);
+    const g = collapse([d1, d2]);
+    expect(g.length === 1 && isGroup(g[0]) && g[0].discs.length).toBe(2);
+    const box = { key: "name:box", name: "My Collection" };
+    expect(collectionsOf([{ ...d1, collection: box }, { ...d2, collection: box }]).map((c) => c.name)).toEqual(["My Collection"]);
+  });
+  it("drops the word a collection's name ends with in TMDB", () => {
+    const name = (s: string) => collectionName({ key: "tmdb:1", name: s });
+    expect(["Jurassic Park: Coleção", "Tarzan (Disney) Coleção", "Timon and Pumbaa Collection", "Os Batutinhas", "Collection"].map(name))
+      .toEqual(["Jurassic Park", "Tarzan (Disney)", "Timon and Pumbaa", "Os Batutinhas", "Collection"]);
+  });
+  it("shows a tab's collections above its sections, and those a search names", () => {
+    const jp = { key: "tmdb:328", name: "Jurassic Park Collection" };
+    const j1 = disc({ title: "Jurassic Park", year: 1993, collection: jp, watched: true });
+    const j2 = disc({ title: "The Lost World", year: 1997, collection: jp, libraries: ["Blu-rays"] });
+    const all = [j1, j2, disc({ title: "Heat" })];
+    const names = (l: ReturnType<typeof layout>) => l.collections.map((c) => c.name + " " + c.discs.length);
+    expect(names(layout(all, movies, prefs, "", {}))).toEqual(["Jurassic Park 2"]);
+    expect(names(layout(all, { library: "Music" }, prefs, "", {}))).toEqual([]);
+    expect(names(layout(all, favorites, prefs, "", {}))).toEqual([]);
+    expect(names(layout(all, movies, prefs, "jurassic", {}))).toEqual(["Jurassic Park 2"]);
+    expect(names(layout(all, movies, prefs, "heat", {}))).toEqual([]);
+    const seen = all.map((d) => ({ ...d, watched: true }));
+    expect(names(layout(seen, movies, { ...prefs, hideWatched: true }, "", {}))).toEqual([]);
   });
 
   it("collapses the discs of a season, in disc order, at the first one's place", () => {
