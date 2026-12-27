@@ -18,8 +18,8 @@ import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
 
 /** What shows over the library, a step in the history each: a disc's page, a genre's, a person's, an artist's. */
-type Layer = { disc: string } | { genre: string } | { person: number } | { artist: string } | { playlist: number };
-import { albumsOf } from "./music";
+type Layer = { disc: string } | { genre: string } | { person: number } | { artist: string } | { decade: string } | { playlist: number };
+import { albumsOf, decadeName } from "./music";
 import { Editor } from "./Editor";
 import { Header } from "./Header";
 import type { TabEntry } from "./Header";
@@ -56,7 +56,7 @@ const LIBRARY = "library=";
 const LAST_TAB = "streamisoTab";
 
 /** What an address shows, each page having its own so it can be kept as a bookmark: /favorites, /library/<name>,
- * /disc/<id>, /genre/<tag>, /person/<id>, /artist/<name>, and ?q= for a search. */
+ * /disc/<id>, /genre/<tag>, /person/<id>, /artist/<name>, /decade/<1990s>, and ?q= for a search. */
 interface Route {
   tab: string | null; // a tab's key, or null for the plain address (the tab chosen last)
   layer: Layer | null;
@@ -81,6 +81,7 @@ function parseRoute(): Route {
   if (kind === "genre" && value) return { tab: null, layer: { genre: value }, q };
   if (kind === "person" && Number(value) > 0) return { tab: null, layer: { person: Number(value) }, q };
   if (kind === "artist" && value) return { tab: null, layer: { artist: value }, q };
+  if (kind === "decade" && /^\d{3}0s$/.test(value || "")) return { tab: null, layer: { decade: value }, q };
   return { tab: null, layer: null, q };
 }
 
@@ -94,6 +95,7 @@ function layerPath(l: Layer): string {
   if ("genre" in l) return "/genre/" + encodeURIComponent(l.genre);
   if ("playlist" in l) return "/playlist/" + l.playlist;
   if ("artist" in l) return "/artist/" + encodeURIComponent(l.artist);
+  if ("decade" in l) return "/decade/" + l.decade;
   return "/person/" + l.person;
 }
 
@@ -248,6 +250,7 @@ export function Library({ me }: { me: Me }) {
   useEffect(() => {
     if (layer && ("person" in layer || "playlist" in layer)) return;
     if (layer && "artist" in layer) pageTitle(layer.artist);
+    else if (layer && "decade" in layer) pageTitle(decadeName(layer.decade));
     else if (layer && "genre" in layer) pageTitle(aliases[layer.genre] || layer.genre);
     else if (layer && "disc" in layer) pageTitle(page ? page.title : "");
     else if (data) pageTitle(filter.trim() ? t("search.results", { text: filter.trim() }) : tabLabel);
@@ -366,6 +369,16 @@ export function Library({ me }: { me: Me }) {
     },
     openArtist(name) {
       push({ artist: name });
+    },
+    openDecade(decade) {
+      push({ decade });
+    },
+    playMix(by, value, radio) {
+      returnHere();
+      api<{ player_url: string; session: string }>("/api/mix/play", json("POST", { by, value, radio })).then((res) => {
+        markPlaying(res.session);
+        window.location.href = res.player_url;
+      }, (err) => alert(errorText(err, t("playFailed"))));
     },
     play(d, resume, start, together) {
       setOpening(d);
@@ -749,8 +762,10 @@ export function Library({ me }: { me: Me }) {
         <PlaylistPage key={"pl:" + layer.playlist} id={layer.playlist} onPlay={playPlaylist}
           onClose={() => { setTabVersion((v) => v + 1); closePage(); }} />
       )}
-      {layer && "artist" in layer && (
-        <BrowsePage key={"a:" + layer.artist} artist={layer.artist} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
+      {layer && "decade" in layer && (
+        <BrowsePage key={"y:" + layer.decade} decade={layer.decade} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
+      )}
+      {layer && "artist" in layer && (        <BrowsePage key={"a:" + layer.artist} artist={layer.artist} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
       )}
       {layer && "person" in layer && (        <BrowsePage key={"p:" + layer.person} person={layer.person} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
       )}

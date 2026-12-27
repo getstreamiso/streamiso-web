@@ -11,12 +11,15 @@ import { DiscItem } from "./Cards";
 import type { DiscActions } from "./Cards";
 import { discTags } from "./catalog";
 import { Face } from "./DiscPage";
-import { albumsOf, yearsText } from "./music";
+import { albumsOf, decadeAlbums, decadeName, yearsText } from "./music";
+import type { MixBy } from "../shared/types";
+import { Icon } from "../shared/icons";
 
 interface Props {
   genre?: string;
   person?: number;
   artist?: string;
+  decade?: string;
   discs: Disc[];
   aliases: Record<string, string>;
   actions: DiscActions;
@@ -39,7 +42,23 @@ export function yearsBetween(from: string, to?: string | null): number {
   return n;
 }
 
-export function BrowsePage({ genre, person, artist, discs, aliases, actions, onClose }: Props) {
+/** Mix (the tracks shuffled) and Radio (from there to the CDs alike) of an artist, a genre or a decade. */
+function MixButtons({ by, value, actions }: { by: MixBy; value: string; actions: DiscActions }) {
+  return (
+    <p class="bp-mix">
+      <button type="button" class="primary" title={t("mix.playTip")} onClick={() => actions.playMix(by, value, false)}>
+        <Icon name="shuffle" />
+        {t("mix.play")}
+      </button>
+      <button type="button" title={t("mix.radioTip")} onClick={() => actions.playMix(by, value, true)}>
+        <Icon name="radio" />
+        {t("mix.radio")}
+      </button>
+    </p>
+  );
+}
+
+export function BrowsePage({ genre, person, artist, decade, discs, aliases, actions, onClose }: Props) {
   const [who, setWho] = useState<PersonAnswer | null>(null);
   const [art, setArt] = useState<ArtistAnswer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -59,6 +78,7 @@ export function BrowsePage({ genre, person, artist, discs, aliases, actions, onC
   const list = genre !== undefined
     ? discs.filter((d) => discTags(aliases, d).includes(genre))
     : artist !== undefined ? albumsOf(discs, artist)
+    : decade !== undefined ? decadeAlbums(discs, decade)
     : who ? who.discs.map((x) => discs.find((d) => d.id === x.id)).filter((d): d is Disc => !!d) : [];
 
   // the first disc once there is one, else the way back
@@ -69,7 +89,7 @@ export function BrowsePage({ genre, person, artist, discs, aliases, actions, onC
     if (first) {
       first.focus({ preventScroll: true }); // the person's details stay in sight
       focused.current = true;
-    } else if (genre !== undefined || artist !== undefined || who || failed) {
+    } else if (genre !== undefined || artist !== undefined || decade !== undefined || who || failed) {
       backRef.current?.focus();
       focused.current = true;
     }
@@ -168,6 +188,7 @@ export function BrowsePage({ genre, person, artist, discs, aliases, actions, onC
                 {art.about_url && <a href={art.about_url} target="_blank" rel="noopener noreferrer">Wikipedia</a>}
               </p>
             )}
+            {list.length > 0 && <MixButtons by="artist" value={artist} actions={actions} />}
             {about.length > 0 && (
               <div class={"bp-bio" + (longAbout && !wholeBio ? " clamped" : "")}>
                 {about.map((para, i) => <p key={i}>{para}</p>)}
@@ -189,12 +210,31 @@ export function BrowsePage({ genre, person, artist, discs, aliases, actions, onC
     );
   }
 
+  if (decade !== undefined) {
+    return (
+      <div class="dp browse" ref={pageRef} role="dialog" aria-labelledby="bp-title" onKeyDown={onKey}>
+        {back}
+        <div class="bp-body">
+          <h1 id="bp-title" class="bp-genre">{decadeName(decade)}</h1>
+          {list.length > 0 && <MixButtons by="year" value={decade} actions={actions} />}
+          <section class="group bp-discs">
+            <h2>{t("ar.albums")}<span class="count">{String(list.length)}</span></h2>
+            {list.length > 0
+              ? <div class="cards" role="list">{list.map((d) => <DiscItem key={d.id} d={d} aliases={aliases} actions={actions} />)}</div>
+              : <p class="muted">{t("bp.none")}</p>}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   if (genre !== undefined) {
     return (
       <div class="dp browse" ref={pageRef} role="dialog" aria-labelledby="bp-title" onKeyDown={onKey}>
         {back}
         <div class="bp-body">
           <h1 id="bp-title" class="bp-genre">{genre}</h1>
+          {list.some((d) => d.kind === "cd") && <MixButtons by="genre" value={genre} actions={actions} />}
           {shelf}
         </div>
       </div>
