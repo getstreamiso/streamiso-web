@@ -129,6 +129,16 @@ describe("groups", () => {
     const box = { key: "name:box", name: "My Collection" };
     expect(collectionsOf([{ ...d1, collection: box }, { ...d2, collection: box }]).map((c) => c.name)).toEqual(["My Collection"]);
   });
+  it("mixes DVDs, Blu-rays and CDs in a collection, shown in the tab of each", () => {
+    const own = { key: "name:dirty dancing", name: "Dirty Dancing" };
+    const film = disc({ title: "Dirty Dancing", year: 1987, collection: own });
+    const album = disc({ title: "Soundtrack", kind: "cd", year: 1988, collection: own, libraries: ["Music"] });
+    const [c] = collectionsOf([album, film]);
+    expect([c.discs, collectionText(c)]).toEqual([[film, album], "1987–1988 · 2 discs"]);
+    for (const tab of [movies, { library: "Music" }]) {
+      expect(layout([album, film], tab, prefs, "", {}).collections.map((x) => x.discs.length)).toEqual([2]);
+    }
+  });
   it("drops the word a collection's name ends with in TMDB", () => {
     const name = (s: string) => collectionName({ key: "tmdb:1", name: s });
     expect(["Jurassic Park: Coleção", "Tarzan (Disney) Coleção", "Timon and Pumbaa Collection", "Os Batutinhas", "Collection"].map(name))
