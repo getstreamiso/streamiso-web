@@ -13,6 +13,7 @@ import type { DiscActions } from "./Cards";
 import { discTags, resumeText, seenLabel } from "./catalog";
 import { Shelf } from "./Shelf";
 import { Icon } from "../shared/icons";
+import { decadeOf } from "./music";
 
 interface Props {
   disc: Disc; // kept fresh by the library after each reload
@@ -224,7 +225,7 @@ export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onCl
   }
 
   const facts: string[] = [];
-  if (d.year) facts.push(String(d.year));
+  if (d.year && !cd) facts.push(String(d.year));
   if (given(d.season)) facts.push(t("season", { n: d.season! }));
   if (given(d.disc)) facts.push(t("splash.disc", { n: d.disc! }));
   if (cd) facts.push(tn("tracks", d.track_count));
@@ -255,6 +256,8 @@ export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onCl
             : <h1 id="dp-title">{d.title}</h1>}
           <p class="dp-facts">
             {cd && d.artist && <span><button type="button" class="dp-genre dp-artist" title={t("dp.artistTip")} onClick={() => actions.openArtist(d.artist!)}>{d.artist}</button></span>}
+            {cd && d.year && decadeOf(d.year) && <span><button type="button" class="dp-genre dp-year" title={t("dp.decadeTip")} onClick={() => actions.openDecade(decadeOf(d.year))}>{String(d.year)}</button></span>}
+            {cd && d.year && !decadeOf(d.year) && <span>{String(d.year)}</span>}
             {facts.map((f, i) => <span key={i}>{f}</span>)}
             {d.age_rating && <span class="dp-age" title={t("dp.ageRating")}>{d.age_rating}</span>}
             {typeof d.rating === "number" && d.rating > 0 && <span class="dp-rating" title={t("dp.rating")}>★ {d.rating.toFixed(1)}</span>}
@@ -275,6 +278,9 @@ export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onCl
             {d.resume && <button type="button" onClick={() => actions.play(d, false)}>{t("card.startOver")}</button>}
             {!cd && <button type="button" class="dp-together" title={t("dp.togetherTip")} onClick={() => actions.play(d, !!d.resume, undefined, true)}>
               <Icon name="users" />{t("dp.together")}
+            </button>}
+            {cd && d.artist && <button type="button" class="dp-radio" title={t("mix.radioTip")} onClick={() => actions.playMix("artist", d.artist!, true)}>
+              <Icon name="radio" />{t("mix.radio")}
             </button>}
             {d.trailer && <button type="button" ref={trailerButton} onClick={() => setTrailer(true)}>{t("dp.trailer")}</button>}
             <button type="button" class="icon dp-to-playlist" title={t("pls.addTip")} aria-label={t("pls.add")} aria-haspopup="menu"

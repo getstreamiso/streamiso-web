@@ -1,5 +1,5 @@
 // The cards: one disc, or a group of discs (a season, a film on several discs).
-import type { Disc, PlaylistItemRef, StartAt } from "../shared/types";
+import type { Disc, MixBy, PlaylistItemRef, StartAt } from "../shared/types";
 import { formatSize } from "../shared/format";
 import type { Group } from "./catalog";
 import { t, tn } from "../shared/i18n";
@@ -14,6 +14,10 @@ export interface DiscActions {
   openPerson(id: number): void;
   /** Opens the page of an artist, by the name on their CDs. */
   openArtist(name: string): void;
+  /** Opens the page of a decade's CDs ("1990s"). */
+  openDecade(decade: string): void;
+  /** Plays a mix (shuffled) or a radio of the CDs. */
+  playMix(by: MixBy, value: string, radio: boolean): void;
   /** start: a DVD's title and chapter, instead of where it was left */
   /** together: watching together on from the start (Watch together on the disc's page). */
   play(d: Disc, resume: boolean, start?: StartAt, together?: boolean): void;

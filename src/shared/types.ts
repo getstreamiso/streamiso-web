@@ -294,7 +294,12 @@ export interface QueuePlaying {
   index: number;
   pos: number;
   count: number;
+  /** a mix or a radio of the CDs (id 0), instead of a playlist */
+  mix?: { by: MixBy; value: string; radio: boolean };
 }
+
+/** What a mix of the CDs is made of (POST /api/mix/play). */
+export type MixBy = "artist" | "genre" | "year" | "all";
 
 /** What a playlist item plays: a whole disc, a DVD's title (from one of its chapters), a CD's track. */
 export interface PlaylistItemRef {

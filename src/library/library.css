@@ -698,7 +698,7 @@ a.dp-score:hover { text-decoration: underline; }
 .dp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; margin-bottom: 1.75rem; }
 .dp-actions button { background: rgba(255, 255, 255, .12); }
 .dp-actions button:hover { background: rgba(255, 255, 255, .2); }
-.dp-together { display: inline-flex; align-items: center; gap: 0.5rem; }
+.dp-together, .dp-radio { display: inline-flex; align-items: center; gap: 0.5rem; }
 .dp-actions .icon { width: 2.875rem; height: 2.875rem; font-size: 1.125rem; font-weight: 700; }
 .dp-actions .icon[aria-pressed="true"] { color: var(--accent); }
 .dp-actions .dp-play { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem 0.75rem 1.125rem; color: #111;
@@ -748,6 +748,10 @@ a.dp-score:hover { text-decoration: underline; }
 .bp-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.375rem 1.25rem; margin: 0 0 1.25rem; }
 .bp-facts dt { color: var(--muted); }
 .bp-facts dd { margin: 0; }
+.bp-mix { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 0 0 1.5rem; }
+.bp-mix button { display: inline-flex; align-items: center; gap: 0.5rem; }
+.bp-mix button:not(.primary) { background: rgba(255, 255, 255, .12); }
+.bp-mix button:not(.primary):hover { background: rgba(255, 255, 255, .2); }
 .bp-links { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 0 0 1.5rem; }
 .bp-links a { padding: 0.5rem 1.125rem; border-radius: 0.5rem; background: rgba(255, 255, 255, .12); color: inherit; font-weight: 600;
   text-decoration: none; }
