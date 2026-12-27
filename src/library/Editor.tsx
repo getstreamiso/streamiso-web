@@ -247,16 +247,14 @@ export function Editor({ disc: d, all, knownGenres, aliases, tmdbOn, musicbrainz
                   <input id="ed-disc" type="number" min="1" max="999" value={discNo} placeholder={valueOf(a.disc)} onInput={(e) => setDiscNo((e.target as HTMLInputElement).value)} />
                 </label>
               </div>
-              {d.kind !== "cd" && (
-                <div class="ed-collection">
-                  <label>{t("ed.collection")} <Lock on={collection.trim() !== ""} onUnlock={() => setCollection("")} /> <span class="muted small">{t("ed.collectionHint")}</span>
-                    <input id="ed-collection" type="text" maxLength={100} list="ed-collections" value={collection} disabled={noCollection}
-                      placeholder={noCollection ? "" : a.collection ? a.collection.name : ""} onInput={(e) => setCollection((e.target as HTMLInputElement).value)} />
-                    <datalist id="ed-collections">{collections.map((n) => <option key={n} value={n} />)}</datalist>
-                  </label>
-                  <label class="check"><input id="ed-no-collection" type="checkbox" checked={noCollection} onChange={(e) => setNoCollection((e.target as HTMLInputElement).checked)} /> {t("ed.noCollection")}</label>
-                </div>
-              )}
+              <div class="ed-collection">
+                <label>{t("ed.collection")} <Lock on={collection.trim() !== ""} onUnlock={() => setCollection("")} /> <span class="muted small">{t("ed.collectionHint")}</span>
+                  <input id="ed-collection" type="text" maxLength={100} list="ed-collections" value={collection} disabled={noCollection}
+                    placeholder={noCollection ? "" : a.collection ? a.collection.name : ""} onInput={(e) => setCollection((e.target as HTMLInputElement).value)} />
+                  <datalist id="ed-collections">{collections.map((n) => <option key={n} value={n} />)}</datalist>
+                </label>
+                <label class="check"><input id="ed-no-collection" type="checkbox" checked={noCollection} onChange={(e) => setNoCollection((e.target as HTMLInputElement).checked)} /> {t("ed.noCollection")}</label>
+              </div>
               <label>{t("ed.genres")} <Lock on={genres.trim() !== ""} onUnlock={() => setGenres("")} /> <span class="muted small">{t("ed.genresHint")}</span>
                 <input id="ed-genres" type="text" value={genres} placeholder={(a.genres || []).join(", ")} onInput={(e) => setGenres((e.target as HTMLInputElement).value)} />
               </label>

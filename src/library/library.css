@@ -768,6 +768,7 @@ a.dp-score:hover { text-decoration: underline; }
 .ce-films li { padding: 0.25rem 0; }
 .ce-films li > button:not(.icon) { width: 100%; padding: 0.25rem 0.75rem 0.25rem 0.25rem; text-align: left; }
 .ce-films img { flex: none; width: 2.25rem; height: 3.375rem; object-fit: cover; border-radius: 0.25rem; background: var(--panel-2); }
+.ce-films img.cd { height: 2.25rem; }
 .ce-films span { flex: 1; min-width: 0; }
 .ce-films b { font-size: 1.25rem; color: var(--accent); }
 .ce-found { margin-top: 0.5rem; }

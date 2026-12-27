@@ -69,9 +69,14 @@ export function CollectionsPage({ collections, open, onClose }: { collections: C
 
 const FOUND = 8; // the films a search in the editor lists
 
-/** A disc's line in the editor: "Jurassic Park · 1993 · D1". */
+/** Lowered and without accents, so "familia" finds "Família". */
+function plain(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** A disc's line in the editor: "Jurassic Park · 1993 · D1 · DVD". */
 function discLine(d: Disc): string {
-  return [d.title, d.year, d.season != null ? "S" + d.season : "", d.disc != null ? "D" + d.disc : ""].filter(Boolean).join(" · ");
+  return [d.title, d.kind === "cd" ? d.artist : "", d.year, d.season != null ? "S" + d.season : "", d.disc != null ? "D" + d.disc : "", d.kind === "cd" ? "CD" : d.format === "bluray" ? "Blu-ray" : "DVD"].filter(Boolean).join(" · ");
 }
 
 /** The editor of a collection: its name, and its films, to take out or to add. */
@@ -96,10 +101,10 @@ function CollectionEditor({ c, all, onSaved, onClose }: {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const words = query.trim().toLowerCase();
+  const words = plain(query.trim());
   const found = words
-    ? all.filter((d) => d.kind !== "cd" && !films.some((x) => x.id === d.id) &&
-        (d.title + " " + (d.sort_title || "") + " " + d.rel).toLowerCase().indexOf(words) !== -1).sort(sorters.title).slice(0, FOUND)
+    ? all.filter((d) => !films.some((x) => x.id === d.id) &&
+        plain(d.title + " " + (d.artist || "") + " " + (d.sort_title || "") + " " + d.rel).indexOf(words) !== -1).sort(sorters.title).slice(0, FOUND)
     : [];
 
   function add(d: Disc) {
@@ -131,7 +136,7 @@ function CollectionEditor({ c, all, onSaved, onClose }: {
         <ul class="ce-films">
           {films.map((d) => (
             <li key={d.id}>
-              <img src={coverUrl(d)} alt="" />
+              <img class={d.kind === "cd" ? "cd" : ""} src={coverUrl(d)} alt="" />
               <span>{discLine(d)}</span>
               <button type="button" class="icon" title={t("ce.remove")} aria-label={t("ce.remove") + ": " + d.title} onClick={() => setFilms(films.filter((x) => x.id !== d.id))}><Icon name="remove" size={18} /></button>
             </li>
@@ -148,7 +153,7 @@ function CollectionEditor({ c, all, onSaved, onClose }: {
         {found.length > 0 && (
           <ul class="ce-films ce-found">
             {found.map((d) => (
-              <li key={d.id}><button type="button" onClick={() => add(d)}><img src={coverUrl(d)} alt="" /><span>{discLine(d)}</span><b aria-hidden="true">+</b></button></li>
+              <li key={d.id}><button type="button" onClick={() => add(d)}><img class={d.kind === "cd" ? "cd" : ""} src={coverUrl(d)} alt="" /><span>{discLine(d)}</span><b aria-hidden="true">+</b></button></li>
             ))}
           </ul>
         )}
