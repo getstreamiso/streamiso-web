@@ -22,6 +22,7 @@ import { StatsSection } from "./Stats";
 import { Dashboard } from "./Dashboard";
 import { Backups } from "./Backups";
 import { Logs } from "./Logs";
+import { QUALITIES, qualityLabel } from "../shared/quality";
 
 function value(e: Event): string {
   return (e.target as HTMLInputElement).value;
@@ -30,6 +31,7 @@ function value(e: Event): string {
 function Profile({ me, onChange }: { me: Me; onChange(me: Me): void }) {
   const [name, setName] = useState(me.name);
   const [lang, setLangValue] = useState<string>(me.lang);
+  const [quality, setQuality] = useState<string>(me.quality || "");
   const [error, setError] = useState("");
   const saving = useSave();
 
@@ -38,7 +40,7 @@ function Profile({ me, onChange }: { me: Me; onChange(me: Me): void }) {
     setError("");
     saving.run(async () => {
       try {
-        const next = await api<Me>("/api/me", json("PUT", { name: name.trim(), lang }));
+        const next = await api<Me>("/api/me", json("PUT", { name: name.trim(), lang, quality }));
         if (next.lang) setLang(next.lang as Lang, true);
         else {
           try {
@@ -71,6 +73,12 @@ function Profile({ me, onChange }: { me: Me; onChange(me: Me): void }) {
           <option value="en" lang="en">English</option>
           <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
         </select>
+      </label>
+      <label>{t("quality.title")}
+        <select id="me-quality" value={quality} onChange={(e) => setQuality(value(e))}>
+          {QUALITIES.map((q) => <option key={q} value={q}>{qualityLabel(q)}</option>)}
+        </select>
+        <span class="muted small">{t("quality.text")}</span>
       </label>
       <p class="error" hidden={!error}>{error}</p>
       <div class="actions">

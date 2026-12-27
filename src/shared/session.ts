@@ -20,6 +20,8 @@ export interface Me {
   kids: boolean;
   /** "" for the browser's language. */
   lang: "" | Lang;
+  /** The most one's discs play at ("" for the server's settings): "1080", "720", "480" or "360". */
+  quality?: string;
   created: number;
   /** The account is a Jellyfin user's, who logs in with Jellyfin's password. */
   jellyfin?: boolean;
