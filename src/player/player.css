@@ -131,6 +131,17 @@ button.label svg { width: 22px; height: 22px; margin-right: 8px; }
 .av-side { flex: 1; min-width: 0; max-width: 560px; height: 100%; display: flex; flex-direction: column; }
 .av-album { font-size: 30px; font-weight: 700; line-height: 1.15; }
 .av-artist { margin: 6px 0 16px; color: var(--muted); font-size: 18px; }
+.av-views { display: flex; gap: 6px; margin: 0 0 12px; }
+.av-views button { width: auto; height: auto; min-width: 0; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.av-views button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: rgba(240, 180, 41, .12); }
+.av-views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#av-lyrics { overflow: auto; flex: 1; min-height: 0; padding: 4px 12px 40px 2px; scrollbar-width: thin; }
+#av-lyrics .line { margin: 0; padding: 6px 0; font-size: 22px; font-weight: 600; line-height: 1.35; color: rgba(255, 255, 255, .45); transition: color .25s; }
+#av-lyrics .line.past { color: rgba(255, 255, 255, .3); }
+#av-lyrics .line.cur { color: #fff; }
+.av-lyrics-plain { color: rgba(255, 255, 255, .9); white-space: pre-line; font-size: 18px; line-height: 1.6; }
+.av-lyrics-note { color: var(--muted); }
+.av-lyrics-source { margin-top: 24px; color: var(--muted); font-size: 12px; }
 #av-tracks { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 0; }
 #av-tracks li { display: flex; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 #av-tracks li:hover, #av-tracks li:focus-visible { background: rgba(255, 255, 255, .1); outline: none; }

@@ -12,6 +12,17 @@ import { GROUP_ICON, GroupOverlay, GroupPanel } from "./GroupPanel";
 import { controllerNames } from "./together";
 import { holdTip } from "./tip";
 import { skipNow } from "./skip";
+import type { LyricsState } from "./lyrics";
+import { lineAt, loadLyrics } from "./lyrics";
+
+const LYRICS_KEY = "streamisoLyrics";
+function lyricsWanted(): boolean {
+  try {
+    return localStorage.getItem(LYRICS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 const ICON = {
   play: <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>,
@@ -58,6 +69,9 @@ export function Player({ ctl }: { ctl: PlayerController }) {
   const startRef = useRef<HTMLButtonElement>(null);
   const tracksRef = useRef<HTMLOListElement>(null);
   const [tip, setTip] = useState<{ pct: number; text: string } | null>(null);
+  const [lyricsOn, setLyricsOn] = useState(lyricsWanted);
+  const [lyrics, setLyrics] = useState<LyricsState | null>(null);
+  const lyricsRef = useRef<HTMLDivElement>(null);
 
   const playing = st.state === "playing";
   const length = st.length || 0;
@@ -78,6 +92,31 @@ export function Player({ ctl }: { ctl: PlayerController }) {
       }
     }
   }, [s.needStart]);
+
+  // The playing track's lyrics, while they are shown.
+  const trackN = cd && currentTrack >= 0 && s.tracks[currentTrack] ? s.tracks[currentTrack].n : 0;
+  useEffect(() => {
+    if (!lyricsOn || !trackN || !st.disc) return;
+    let live = true;
+    loadLyrics(st.disc, trackN).then((l) => { if (live) setLyrics(l); });
+    return () => { live = false; };
+  }, [lyricsOn, trackN, st.disc]);
+  const shown = lyrics && lyrics.n === trackN ? lyrics : null;
+  const synced = shown && "lyrics" in shown && shown.lyrics.synced.length > 0 ? shown.lyrics.synced : null;
+  const sung = synced ? lineAt(synced, now + 0.3) : -1;
+  useEffect(() => {
+    const el = lyricsRef.current?.querySelector<HTMLElement>(".cur");
+    if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [sung, trackN]);
+  function toggleLyrics() {
+    const on = !lyricsOn;
+    setLyricsOn(on);
+    try {
+      localStorage.setItem(LYRICS_KEY, on ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }
 
   // The playing track: in view, and in the window's title.
   useEffect(() => {
@@ -129,7 +168,23 @@ export function Player({ ctl }: { ctl: PlayerController }) {
           <div class="av-side">
             <div class="av-album" id="av-album">{s.title}</div>
             <div class="av-artist" id="av-artist">{s.artist}</div>
-            <ol id="av-tracks" ref={tracksRef}>
+            <div class="av-views" role="group">
+              <button type="button" id="av-show-tracks" aria-pressed={!lyricsOn ? "true" : "false"} onClick={() => lyricsOn && toggleLyrics()}>{t("pl.tracksView")}</button>
+              <button type="button" id="av-show-lyrics" aria-pressed={lyricsOn ? "true" : "false"} onClick={() => !lyricsOn && toggleLyrics()}>{t("pl.lyrics")}</button>
+            </div>
+            {lyricsOn && (
+              <div id="av-lyrics" ref={lyricsRef} aria-live="off">
+                {!shown && trackN > 0 && <p class="av-lyrics-note">{t("loading")}</p>}
+                {shown && "none" in shown && <p class="av-lyrics-note">{t("pl.noLyrics")}</p>}
+                {shown && "failed" in shown && <p class="av-lyrics-note">{t("pl.lyricsFailed")}</p>}
+                {shown && "lyrics" in shown && shown.lyrics.instrumental && !shown.lyrics.plain && <p class="av-lyrics-note">{t("pl.instrumental")}</p>}
+                {synced
+                  ? synced.map((l, i) => <p key={i} class={"line" + (i === sung ? " cur" : i < sung ? " past" : "")}>{l.text || "♪"}</p>)
+                  : shown && "lyrics" in shown && shown.lyrics.plain && <div class="av-lyrics-plain">{shown.lyrics.plain}</div>}
+                {shown && "lyrics" in shown && <p class="av-lyrics-source">{t("pl.lyricsSource", { source: shown.lyrics.source })}</p>}
+              </div>
+            )}
+            <ol id="av-tracks" ref={tracksRef} hidden={lyricsOn}>
               {s.tracks.map((t, i) => (
                 <li
                   key={i}
