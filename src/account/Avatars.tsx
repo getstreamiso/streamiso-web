@@ -1,5 +1,5 @@
 // One's avatar, on the profile: the picture shown instead of one's initial, picked from the gallery the server makes
-// from the library (the first actors of films and series, the main characters of cartoons).
+// from the library (the main characters of films and series, some by the photo of who plays them).
 import { useEffect, useState } from "preact/hooks";
 import { api, errorText, json } from "../shared/api";
 import { UserAvatar } from "../shared/Avatar";
@@ -10,7 +10,7 @@ export interface AvatarItem {
   id: string;
   /** The character's or the actor's name; "" for a picture with no name. */
   name: string;
-  /** The character an actor plays; "" for a character's own picture. */
+  /** The character an actor plays, shown first; "" for a cartoon's character, or who is themselves. */
   role: string;
   title: string;
   image: string;
@@ -98,7 +98,7 @@ function Gallery({ me, onPick, onClose }: { me: Me; onPick(id: string): void; on
               <button key={a.id} type="button" class="av-pick" title={avatarLabel(a)} aria-pressed={me.avatar === a.image}
                 onClick={() => onPick(a.id)}>
                 <img src={a.image} alt="" loading="lazy" draggable={false} />
-                <span>{a.name || "\u00a0"}</span>
+                <span>{a.role || a.name || "\u00a0"}</span>
               </button>
             ))}
           </div>
