@@ -1,6 +1,6 @@
 // The editor of one disc: its details, cover and genres, a new online search, and the poster picker.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Disc } from "../shared/types";
+import type { Disc, Match } from "../shared/types";
 import { api, errorText, json } from "../shared/api";
 import { formatSize } from "../shared/format";
 import { t } from "../shared/i18n";
@@ -168,12 +168,14 @@ export function Editor({ disc: d, all, knownGenres, aliases, tmdbOn, musicbrainz
   }
 
   // A match replaced the details: the edits of these fields are gone, and the form shows what was found.
-  async function matched(cover: boolean) {
+  async function matched(cover: boolean, match: Match) {
     await reload();
     setTitle("");
     setYear("");
     setGenres("");
     setSynopsis("");
+    if (match.season != null) setSeason("");
+    if (match.disc != null) setDiscNo("");
     setPendingFile(null);
     setRemoveCover(false);
     setLookupNote(t(cover ? "ed.matched" : "ed.matchedNoCover"));

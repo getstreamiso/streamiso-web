@@ -5,6 +5,7 @@
 import type { BecauseRow, Disc } from "../shared/types";
 import { fmtTime } from "../shared/format";
 import { t, tn } from "../shared/i18n";
+import { finder, hasWords } from "./search";
 
 export interface Prefs {
   sort: SortKey;
@@ -15,10 +16,16 @@ export interface Prefs {
 }
 
 /** What the bar on top shows: the favorites, or one library (by its name). */
-export type Tab = { favorites: true } | { library: string };
+export type Tab = { everything: true } | { favorites: true } | { library: string };
+
+/** The section a disc goes in: a Blu-ray is a "dvd" of another format. */
+export function shelfOf(d: Disc): "bluray" | "dvd" | "cd" {
+  return d.kind === "cd" ? "cd" : d.format === "bluray" ? "bluray" : "dvd";
+}
 
 /** The discs of a tab. */
 export function tabDiscs(all: Disc[], tab: Tab): Disc[] {
+  if ("everything" in tab) return all;
   return "favorites" in tab ? all.filter((d) => d.favorite) : all.filter((d) => d.libraries.indexOf(tab.library) !== -1);
 }
 
@@ -139,9 +146,21 @@ export function byDiscNumber(a: Disc, b: Disc): number {
   return num(sa && sa.disc, 9999) - num(sb && sb.disc, 9999) || cmpText(a.title, b.title);
 }
 
-/** The order of a collection's films: by year, then by title. */
-export function byYear(a: Disc, b: Disc): number {
-  return num(a.year, 99999) - num(b.year, 99999) || byDiscNumber(a, b);
+/** A collection's discs in order: the films by year, disc and title, and each series whole at the year it began,
+ * season after season (S1 D1, S1 D2, S2 D1...), whether its discs have that year or their season's. */
+export function inOrder(discs: Disc[]): Disc[] {
+  const began: Record<string, number> = {};
+  const all = discs.map((d) => {
+    const s = seasonOf(d);
+    const series = s && s.season !== null ? s.key.slice(0, s.key.lastIndexOf("|")) : "";
+    const year = num(d.year, 99999);
+    if (series) began[series] = Math.min(year, num(began[series], 99999));
+    return { d, s, series, year };
+  });
+  for (const x of all) if (x.series) x.year = began[x.series];
+  all.sort((a, b) => a.year - b.year || Number(!!a.series) - Number(!!b.series) ||
+    (a.series ? cmpText(a.s!.name, b.s!.name) || cmpText(a.series, b.series) || a.s!.season! - b.s!.season! : 0) || byDiscNumber(a.d, b.d));
+  return all.map((x) => x.d);
 }
 
 /** The card a disc shares with others: its season's, or its film's on several discs. The numbered discs of a
@@ -169,7 +188,7 @@ export function collectionsOf(discs: Disc[]): Collection[] {
   }
   const out = Object.keys(by).map((k) => by[k]);
   for (const c of out) {
-    c.discs.sort(byYear);
+    c.discs = inOrder(c.discs);
     c.films = new Set(c.discs.map((d) => groupOf(d)?.key || d.id)).size;
   }
   return out.filter((c) => c.films > 1 || (c.discs.length > 1 && c.key.indexOf("tmdb:") !== 0))
@@ -314,16 +333,12 @@ export function discTags(aliases: Record<string, string>, d: Disc): string[] {
 
 /** The discs that match the search, in the chosen order. */
 export function visibleList(discs: Disc[], prefs: Prefs, filter: string, aliases: Record<string, string>): Disc[] {
-  const q = filter.trim().toLowerCase();
+  const q = filter.trim();
+  const finds = finder(q, (d) => discTags(aliases, d));
   const list = discs.filter((d) => {
     // Also the watched discs of a season: its card keeps only the ones still to watch.
     if (prefs.hideWatched && !q && d.watched && !d.resume) return false;
-    if (q) {
-      const hay = (d.title + " " + (d.sort_title || "") + " " + (d.artist || "") + " " +
-        d.genres.concat(discTags(aliases, d)).join(" ")).toLowerCase();
-      if (hay.indexOf(q) === -1) return false;
-    }
-    return true;
+    return !q || finds(d);
   });
   list.sort(sorters[prefs.sort] || sorters.title);
   return list;
@@ -432,7 +447,7 @@ export const GENRE_ROWS_FROM = 12, GENRE_ROW_MIN = 5, GENRE_ROWS = 4, GENRE_ROW_
 export function genreRows(items: Item[], aliases: Record<string, string>): { genre: string; discs: Disc[] }[] {
   const films = items.map((it) => (isGroup(it) ? it.discs.find((d) => !d.watched) || it.discs[0] : it)).filter((d) => d.kind !== "cd");
   const next: Record<string, Disc> = {}; // each collection's film to watch next
-  for (const d of films.filter((x) => x.collection).sort(byYear)) {
+  for (const d of inOrder(films.filter((x) => x.collection))) {
     const k = d.collection!.key;
     if (!next[k] || (next[k].watched && !d.watched)) next[k] = d;
   }
@@ -498,11 +513,10 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   const rest = list.filter((d) => searching || !d.resume || grouped[d.id]);
 
   // Every film of theirs, also from another library; one all watched goes with the watched discs.
-  const named = filter.trim().toLowerCase();
   const inTab: Record<string, boolean> = {};
   for (const d of pool) if (d.collection) inTab[d.collection.key] = true;
   const collections = "favorites" in tab && !searching ? [] : collectionsOf(all).filter((c) => (searching
-    ? c.name.toLowerCase().indexOf(named) !== -1
+    ? hasWords(c.name, filter)
     : inTab[c.key] && !(prefs.hideWatched && c.discs.every((d) => d.watched))));
 
   const sections: Section[] = [];
@@ -517,18 +531,19 @@ export function layout(all: Disc[], tab: Tab, prefs: Prefs, filter: string, alia
   for (const d of searching ? [] : nextUp(pool)) upNext[d.id] = true;
   const next = list.filter((d) => upNext[d.id]);
   if (next.length) sections.push({ title: t("section.nextUp"), items: next, progress: false, next: true });
-  // DVDs and CDs are not mixed. Headings only matter when both exist, or under the "Continue" section.
+  // Blu-rays, DVDs and CDs are not mixed. Headings only matter when there are more than one of them, or under the
+  // "Continue" section.
   const kinds: Record<string, boolean> = {};
-  for (const d of list) kinds[d.kind] = true;
-  // then "Because you watched", in a library's tab
-  const recs = !searching && "library" in tab ? becauseRows(because, pool, list) : [];
+  for (const d of list) kinds[shelfOf(d)] = true;
+  // then "Because you watched", not among the favorites
+  const recs = !searching && !("favorites" in tab) ? becauseRows(because, pool, list) : [];
   for (const r of recs) sections.push({ title: t("because.title", { title: r.from.title }), items: r.discs, progress: false, because: r.from.id });
-  // then rows of the most common genres, in a library's tab
-  const rows = !searching && prefs.genreRows && "library" in tab ? genreRows(collapse(rest), aliases) : [];
+  // then rows of the most common genres, not among the favorites
+  const rows = !searching && prefs.genreRows && !("favorites" in tab) ? genreRows(collapse(rest), aliases) : [];
   for (const r of rows) sections.push({ title: r.genre, items: r.discs, progress: false, genre: r.genre });
-  const showHeadings = !!(kinds.dvd && kinds.cd) || progress.length > 0 || next.length > 0 || recs.length > 0 || rows.length > 0 || collections.length > 0;
-  for (const [kind, heading] of [["dvd", t("dvds")], ["cd", t("musicCds")]] as const) {
-    const items = collapse(rest.filter((d) => d.kind === kind));
+  const showHeadings = Object.keys(kinds).length > 1 || progress.length > 0 || next.length > 0 || recs.length > 0 || rows.length > 0 || collections.length > 0;
+  for (const [kind, heading] of [["bluray", t("blurays")], ["dvd", t("dvds")], ["cd", t("musicCds")]] as const) {
+    const items = collapse(rest.filter((d) => shelfOf(d) === kind));
     if (items.length) sections.push({ title: showHeadings ? heading : "", items, progress: false });
   }
 

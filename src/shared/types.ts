@@ -346,6 +346,9 @@ export interface Match {
   year: string;
   tmdb_kind?: "movie" | "tv";
   tmdb_id?: number;
+  /** The season and the disc the search named ("Simpsons season 6 disc 2"): the disc takes them with the match. */
+  season?: number;
+  disc?: number;
   poster_path?: string;
   overview?: string;
   mbid?: string;
