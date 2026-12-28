@@ -848,7 +848,6 @@ a.dp-score:hover { text-decoration: underline; }
 .dp-thumbs-note { margin: 1rem 0 0; }
 .dp-sub { display: block; margin-top: 0.125rem; font-size: 0.875rem; }
 .dp-episode-list .dp-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.dp-eggs > p { margin: 0 0 0.5rem; }
 .dp-section .dp-tracks { margin: 0; }
 .dp-tracks li > button.dp-item { display: flex; gap: 1rem; align-items: baseline; width: 100%; padding: 0; margin: 0; border: 0;
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

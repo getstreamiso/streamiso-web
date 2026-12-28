@@ -183,8 +183,6 @@ export interface DVDTitle {
   video: { codec: string; standard: string; aspect: string; width: number; height: number };
   audio: { codec: string; channels: number; lang: string; kind: string }[];
   subtitles: { lang: string; kind: string }[];
-  /** why it looks like an easter egg: "unreferenced", "hidden_button", or "" */
-  egg: string;
 }
 
 /** A series disc's episodes (null for a film). */
