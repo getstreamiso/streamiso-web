@@ -58,7 +58,7 @@ function kindText(kind: string): string {
 }
 
 /** The titles that are worth listing as extras: half a minute or more (shorter are menus' loops), and not the film,
- * an episode, the title that plays the episodes, or an easter egg (listed apart). */
+ * an episode, or the title that plays the episodes. */
 export function extraTitles(titles: DVDTitle[], main: number, episodes: DVDEpisodes | null): DVDTitle[] {
   const taken = new Set<number>();
   if (episodes && episodes.list.length) {
@@ -67,13 +67,7 @@ export function extraTitles(titles: DVDTitle[], main: number, episodes: DVDEpiso
   } else {
     taken.add(main);
   }
-  return titles.filter((x) => !taken.has(x.n) && x.duration >= 30 && !x.egg);
-}
-
-/** The titles that look like easter eggs, but not those already listed as episodes. */
-export function eggTitles(titles: DVDTitle[], episodes: DVDEpisodes | null): DVDTitle[] {
-  const taken = new Set((episodes?.list || []).map((x) => x.title));
-  return titles.filter((x) => x.egg && !taken.has(x.n));
+  return titles.filter((x) => !taken.has(x.n) && x.duration >= 30);
 }
 
 /** "AP" for Al Pacino: the face of someone with no photo. */
@@ -433,15 +427,14 @@ function TitleRow({ n, thumb, name, sub, length, label, onPlay, onAdd }: {
   );
 }
 
-/** A DVD's episodes (a series) or chapters (of its main title), its other titles (the extras), the titles that look
- * like easter eggs, and what its picture, sound and subtitles are. */
+/** A DVD's episodes (a series) or chapters (of its main title), its other titles (the extras), and
+ * what its picture, sound and subtitles are. */
 function DVDSections({ id, dvd, langs, play, add, film }: SectionsProps) {
   // a series episode by episode; a film's chapters not, only the whole film (the disc page's Add to playlist)
   const addChapter = film && !(dvd.episodes && dvd.episodes.list.length > 0) ? undefined : add;
   const main = dvd.titles.find((x) => x.n === dvd.main);
   const eps = dvd.episodes;
   const extras = extraTitles(dvd.titles, dvd.main, eps);
-  const eggs = eggTitles(dvd.titles, eps);
   if (!main) return null;
   const v = main.video;
   const video = [v.codec, v.standard, v.aspect, v.width && v.height ? v.width + "×" + v.height : ""].filter(Boolean).join(" · ");
@@ -492,19 +485,6 @@ function DVDSections({ id, dvd, langs, play, add, film }: SectionsProps) {
           <ol class="dp-tracks dp-titles">
             {extras.map((x) => (
               <TitleRow key={x.n} n={x.n} thumb={still(x.n)} name={t("dp.title", { n: x.n })} sub={x.angles > 1 ? tn("dp.angles", x.angles) : ""}
-                length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)}
-                onAdd={(a, nm) => add(x.n, 0, a, nm)} />
-            ))}
-          </ol>
-        </section>
-      )}
-      {eggs.length > 0 && (
-        <section class="dp-section dp-eggs">
-          <h2>{t("dp.eggs")}</h2>
-          <p class="muted small">{t("dp.eggsNote")}</p>
-          <ol class="dp-tracks">
-            {eggs.map((x) => (
-              <TitleRow key={x.n} n={x.n} thumb={still(x.n)} name={t("dp.title", { n: x.n })} sub={t(("dp.egg." + x.egg) as "dp.egg.unreferenced")}
                 length={x.duration} label={t("dp.playTitle", { n: x.n, length: fmtTime(x.duration) })} onPlay={() => play(x.n)}
                 onAdd={(a, nm) => add(x.n, 0, a, nm)} />
             ))}
