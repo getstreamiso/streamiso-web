@@ -13,10 +13,10 @@ import { Icon, libraryIcon } from "../shared/icons";
 import type { DiscActions } from "./Cards";
 import { DiscItem, discMenu, GroupItem } from "./Cards";
 import type { Item, Prefs, SortKey, Tab } from "./catalog";
-import { byYear, collectionsOf, discCount, isGroup, layout, LETTERS, letterTargets } from "./catalog";
+import { collectionsOf, discCount, inOrder, isGroup, layout, LETTERS, letterTargets, shelfOf } from "./catalog";
 import { DiscPage } from "./DiscPage";
 import { BrowsePage } from "./BrowsePage";
-import { CollectionCard, CollectionPage, CollectionsPage } from "./Collections";
+import { CollectionCard, CollectionEditor, CollectionPage, CollectionsPage, NewCollection } from "./Collections";
 
 /** What shows over the library, a step in the history each: a disc's page, a genre's, a person's, an artist's. */
 type Layer = { disc: string } | { genre: string } | { person: number } | { artist: string } | { decade: string } | { playlist: number }
@@ -51,13 +51,14 @@ interface Data {
   because: LibraryAnswer["because"];
 }
 
+const EVERYTHING = "all";
 const FAVORITES = "favorites";
 const PLAYLISTS = "playlists";
 const LIBRARY = "library=";
 
 const LAST_TAB = "streamisoTab";
 
-/** What an address shows, each page having its own so it can be kept as a bookmark: /favorites, /library/<name>,
+/** What an address shows, each page having its own so it can be kept as a bookmark: /all, /favorites, /library/<name>,
  * /disc/<id>, /genre/<tag>, /person/<id>, /artist/<name>, /decade/<1990s>, /collections, /collection/<key>, and ?q= for
  * a search. */
 interface Route {
@@ -76,6 +77,7 @@ function parseRoute(): Route {
   });
   const q = new URLSearchParams(window.location.search).get("q") || "";
   const [kind, value] = parts;
+  if (kind === "all") return { tab: EVERYTHING, layer: null, q };
   if (kind === "favorites") return { tab: FAVORITES, layer: null, q };
   if (kind === "playlists") return { tab: PLAYLISTS, layer: null, q };
   if (kind === "playlist" && Number(value) > 0) return { tab: PLAYLISTS, layer: { playlist: Number(value) }, q };
@@ -91,6 +93,7 @@ function parseRoute(): Route {
 }
 
 function tabPath(key: string): string {
+  if (key === EVERYTHING) return "/all";
   if (key === PLAYLISTS) return "/playlists";
   return key === FAVORITES ? "/favorites" : "/library/" + encodeURIComponent(key.slice(LIBRARY.length));
 }
@@ -135,10 +138,11 @@ function sectionKey(sec: { progress: boolean; next?: boolean; genre?: string; be
   if (sec.next) return "next";
   if (sec.because) return "because:" + sec.because;
   if (sec.genre) return "genre:" + sec.genre;
-  return sec.progress ? "progress" : "kind:" + (isGroup(sec.items[0]) ? "dvd" : sec.items[0].kind);
+  return sec.progress ? "progress" : "kind:" + shelfOf(isGroup(sec.items[0]) ? sec.items[0].discs[0] : sec.items[0]);
 }
 
 function tabOf(key: string): Tab {
+  if (key === EVERYTHING) return { everything: true };
   return key === FAVORITES ? { favorites: true } : { library: key.slice(LIBRARY.length) };
 }
 
@@ -167,6 +171,7 @@ export function Library({ me }: { me: Me }) {
   const [filter, setFilter] = useState(start.q);
   const [searchOpen, setSearchOpen] = useState(!!start.q);
   const [tabKey, setTabKey] = useState(() => start.tab || lastTab());
+  const [creating, setCreating] = useState(false); // the editor of a new collection
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null); // the season whose discs show after its card
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -194,7 +199,7 @@ export function Library({ me }: { me: Me }) {
   const collectionPage = layer && "collection" in layer ? collections.find((c) => c.key === layer.collection) || null : null;
   // the other films of the open disc's collection, for its page
   const collectionOf = (d: Disc): Disc[] =>
-    d.collection ? discs.filter((o) => o.id !== d.id && o.collection && o.collection.key === d.collection!.key).sort(byYear) : [];
+    d.collection ? inOrder(discs.filter((o) => o.id !== d.id && o.collection && o.collection.key === d.collection!.key)) : [];
 
   async function load(): Promise<void> {
     try {
@@ -239,12 +244,13 @@ export function Library({ me }: { me: Me }) {
     };
   }, []);
 
-  // The tabs: the favorites, then the libraries in the order of the settings. One that is gone (renamed,
-  // removed) gives way to the first library.
-  const tabs: TabEntry[] = [{ key: FAVORITES, label: t("tabs.favorites"), icon: "heart" as IconName },
-    { key: PLAYLISTS, label: t("pls.tab"), icon: "playlist" as IconName }].concat(
+  // The tabs: everything (with more than one library), the favorites, then the libraries in the order of the
+  // settings. One that is gone (renamed, removed) gives way to the first library.
+  const everything: TabEntry[] = data && data.libraries.length > 1 ? [{ key: EVERYTHING, label: t("tabs.all"), icon: "apps" }] : [];
+  const tabs: TabEntry[] = everything.concat([{ key: FAVORITES, label: t("tabs.favorites"), icon: "heart" as IconName },
+    { key: PLAYLISTS, label: t("pls.tab"), icon: "playlist" as IconName }],
     (data ? data.libraries : []).map((l) => ({ key: LIBRARY + l.name, label: l.name, icon: libraryIcon(l) })));
-  const fallback = tabs.length > 2 ? tabs[2].key : FAVORITES;
+  const fallback = (tabs.find((x) => x.key.indexOf(LIBRARY) === 0) || { key: FAVORITES }).key;
   const activeKey = tabs.some((x) => x.key === tabKey) ? tabKey : fallback;
   const onPlaylists = activeKey === PLAYLISTS;
   const tab = tabOf(onPlaylists ? FAVORITES : activeKey);
@@ -333,9 +339,9 @@ export function Library({ me }: { me: Me }) {
 
   // While a window is open, only it scrolls: the page behind would add a second scroll bar.
   useEffect(() => {
-    document.documentElement.classList.toggle("modal-open", !!editing || pickerOpen || !!layer);
+    document.documentElement.classList.toggle("modal-open", !!editing || pickerOpen || creating || !!layer);
     document.documentElement.classList.toggle("layer-open", !!layer);
-  }, [editing, pickerOpen, layer]);
+  }, [editing, pickerOpen, creating, layer]);
 
   // A page whose disc (or collection) is gone (removed, renamed away) closes.
   useEffect(() => {
@@ -492,6 +498,13 @@ export function Library({ me }: { me: Me }) {
 
   const openCollection = (key: string) => push({ collection: key });
 
+  // A collection just made: its page opens.
+  async function collectionMade(key: string) {
+    renamed.current = key; // it is not among the discs yet: the page waits for them
+    openCollection(key);
+    await load();
+  }
+
   // A collection edited in its page: the page goes on with its new key, or closes when it is no more.
   async function collectionSaved(old: string, key: string) {
     renamed.current = key && key !== old ? old : "";
@@ -550,7 +563,10 @@ export function Library({ me }: { me: Me }) {
       { label: t("user.account"), icon: "person", run: go("/account") },
       { label: t("qc.title"), icon: "quickConnect", run: go("/account#quickconnect") },
     ];
-    if (me.admin) entries.push({ label: t("user.settings"), icon: "settings", run: go("/account#libraries") });
+    if (me.admin) {
+      entries.push({ label: t("dash.title"), icon: "dashboard", run: go("/account#dashboard") });
+      entries.push({ label: t("user.settings"), icon: "settings", run: go("/account#dashboard") }); // starts there too
+    }
     entries.push({ label: rescanning ? t("user.refreshing") : t("refresh"), icon: "refresh", divided: true, run: () => { if (!rescanning) rescan(); } });
     if (onServer) entries.push({ label: t("server"), icon: "server", run: onServer });
     entries.push({ label: t("acc.logout"), icon: "logout", divided: true, run: logout });
@@ -746,6 +762,7 @@ export function Library({ me }: { me: Me }) {
         <div id="grid" ref={gridRef} hidden={showPlaylists}>
           {view.collections.length > 0 && (
             <Shelf title={t("section.collections")} count={view.collections.length} class="collections-row"
+              action={me.can_edit ? <NewCollection onClick={() => setCreating(true)} /> : undefined}
               more={view.collections.length > 1 ? { label: t("genreRows.all"), run: () => push({ collections: true }) } : undefined}>
               {view.collections.map((c) => <li key={c.key}><CollectionCard c={c} open={openCollection} /></li>)}
             </Shelf>
@@ -793,7 +810,7 @@ export function Library({ me }: { me: Me }) {
           onClose={() => { setTabVersion((v) => v + 1); closePage(); }} />
       )}
       {layer && "collections" in layer && data && (
-        <CollectionsPage collections={collections} open={openCollection} onClose={closePage} />
+        <CollectionsPage collections={collections} onNew={me.can_edit ? () => setCreating(true) : null} open={openCollection} onClose={closePage} />
       )}
       {collectionPage && (
         <CollectionPage key={"c:" + collectionPage.key} c={collectionPage} aliases={aliases} actions={actions}
@@ -806,6 +823,8 @@ export function Library({ me }: { me: Me }) {
       )}
       {layer && "person" in layer && (        <BrowsePage key={"p:" + layer.person} person={layer.person} discs={discs} aliases={aliases} actions={actions} onClose={closePage} />
       )}
+
+      {creating && <CollectionEditor c={null} all={discs} onSaved={collectionMade} onClose={() => setCreating(false)} />}
 
       {opening && (
         <DiscSplash step={0} disc={splashOf(opening)} />

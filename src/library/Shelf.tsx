@@ -6,10 +6,12 @@ import { t } from "../shared/i18n";
 
 const ARROW = (d: string) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d={d} /></svg>;
 
-export function Shelf({ title, count, class: cls, more, children }: {
+export function Shelf({ title, count, class: cls, more, action, children }: {
   title: string; count?: number; class?: string; children: ComponentChildren;
   /** a link after the heading: "See all" */
   more?: { label: string; run(): void };
+  /** a button at the right end, before the arrows */
+  action?: ComponentChildren;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: true });
@@ -50,14 +52,14 @@ export function Shelf({ title, count, class: cls, more, children }: {
     <section class={"shelf" + (cls ? " " + cls : "")}>
       <div class="shelf-head">
         <h2>{title}{count !== undefined && <span class="count">{String(count)}</span>}{more && <button type="button" class="shelf-more" onClick={more.run}>{more.label}</button>}</h2>
-        {!(ends.start && ends.end) && (
+        <span class="shelf-side">{action}{!(ends.start && ends.end) && (
           <span class="shelf-arrows">
             <button type="button" class="icon" tabIndex={-1} disabled={ends.start} aria-label={t("shelf.back")} title={t("shelf.back")}
               onClick={() => page(-1)}>{ARROW("M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z")}</button>
             <button type="button" class="icon" tabIndex={-1} disabled={ends.end} aria-label={t("shelf.next")} title={t("shelf.next")}
               onClick={() => page(1)}>{ARROW("M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z")}</button>
           </span>
-        )}
+        )}</span>
       </div>
       <ul class="shelf-row" ref={row} onScroll={measure}>{children}</ul>
     </section>

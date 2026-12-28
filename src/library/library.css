@@ -278,6 +278,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 /* ---------- poster picker ---------- */
 #posters { z-index: 40; }  /* over the editor it was opened from */
 .picker-panel { max-width: 62.5rem; }
+/* the heading of a window, with its close button in the top right corner */
+.season-head { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.season-head .spacer { min-width: 0; }
+.season-head h2 { overflow-wrap: anywhere; }
+.season-head p { margin-bottom: 0; }
 #pk-close { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; background: var(--panel-2); }
 #pk-all-row { margin-top: 0.875rem; }
 #pk-all-row[hidden] { display: none; }
@@ -716,7 +721,15 @@ a.dp-score:hover { text-decoration: underline; }
 .shelf { margin: 1.5rem 0; }
 .shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 0.5rem; }
 .shelf-head h2 { margin: 0; font-size: 1.125rem; }
+.shelf-side { display: flex; align-items: center; gap: 0.75rem; flex: none; }
 .shelf-arrows { display: flex; gap: 0.375rem; }
+.coll-new { display: inline-flex; align-items: center; gap: 0.375rem; height: 2.5rem; padding: 0 0.875rem 0 0.625rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+.coll-new:hover { background: rgba(255, 255, 255, .2); }
+.bp-genre .coll-new { margin-left: 1rem; vertical-align: middle; }
+@media (max-width: 600px) {
+  .shelf-side .coll-new { width: 2.5rem; padding: 0; justify-content: center; }
+  .shelf-side .coll-new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .shelf-arrows button { width: 2.5rem; height: 2.5rem; color: #fff; background: rgba(255, 255, 255, .1); }
 .shelf-arrows button:hover:not(:disabled) { background: rgba(255, 255, 255, .2); }
 .shelf-arrows button:disabled { opacity: .3; cursor: default; }
@@ -729,7 +742,7 @@ a.dp-score:hover { text-decoration: underline; }
 .genre-row .shelf-row { padding: 1.125rem 1rem; margin: -0.5rem -1rem -0.625rem; scroll-padding: 1rem; }
 .genre-row .shelf-row > li { width: 11.875rem; }
 .genre-row .shelf-row .item { height: 100%; }
-.shelf-more { margin-left: 0.75rem; padding: 0.125rem 0.625rem; border: 0; border-radius: 999px; background: var(--panel); color: var(--muted); font: inherit; font-size: 0.8125rem; font-weight: 500; vertical-align: middle; }
+.shelf-more { margin-left: 0.75rem; padding: 0.125rem 0.625rem; border: 0; border-radius: 999px; background: var(--panel); color: var(--muted); font: inherit; font-size: 0.8125rem; font-weight: 500; vertical-align: middle; white-space: nowrap; }
 .shelf-more:hover, .shelf-more:focus-visible { color: var(--text); }
 @media (max-width: 40rem) { .genre-row .shelf-row > li { width: 8.75rem; } }
 /* The collections, above the other rows: wide cards over a picture of theirs, the covers of the first films at the right */
@@ -772,6 +785,9 @@ a.dp-score:hover { text-decoration: underline; }
 .ce-films span { flex: 1; min-width: 0; }
 .ce-films b { font-size: 1.25rem; color: var(--accent); }
 .ce-found { margin-top: 0.5rem; }
+.ce-whole { font-weight: 600; }
+.ce-found small { flex: none; color: var(--muted); font-weight: 400; }
+.ce-found button:disabled { opacity: .6; cursor: default; }
 .coll-page .dp-facts { justify-content: flex-start; margin: 0 0 1.75rem 2.75rem; }
 @media (max-width: 40rem) {
   .coll-name { font-size: 1.1875rem; }

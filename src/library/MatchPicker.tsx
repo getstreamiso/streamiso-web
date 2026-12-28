@@ -10,7 +10,7 @@ interface Props {
   disc: Disc;
   query: string;
   /** After a match was applied: whether its cover came with it. */
-  onApplied(cover: boolean): Promise<void>;
+  onApplied(cover: boolean, match: Match): Promise<void>;
   onClose(): void;
 }
 
@@ -19,7 +19,7 @@ function picture(m: Match, thumbUrl: string): string {
 }
 
 function caption(m: Match): string {
-  return [m.artist, m.year, m.tmdb_kind === "tv" ? t("series") : ""].filter(Boolean).join(" · ");
+  return [m.artist, m.season != null ? t("season", { n: m.season }) : "", m.disc != null ? t("disc", { n: m.disc }) : "", m.year, m.tmdb_kind === "tv" ? t("series") : ""].filter(Boolean).join(" · ");
 }
 
 export function MatchPicker({ disc: d, query, onApplied, onClose }: Props) {
@@ -69,9 +69,9 @@ export function MatchPicker({ disc: d, query, onApplied, onClose }: Props) {
     setBusy(true);
     setError("");
     try {
-      const pick = d.kind === "cd" ? { mbid: chosen.mbid } : { tmdb_kind: chosen.tmdb_kind, tmdb_id: chosen.tmdb_id };
+      const pick = d.kind === "cd" ? { mbid: chosen.mbid } : { tmdb_kind: chosen.tmdb_kind, tmdb_id: chosen.tmdb_id, season: chosen.season, disc: chosen.disc };
       const res = await api<{ cover: boolean }>("/api/disc/" + d.id + "/match", json("POST", { ...pick, cover }));
-      await onApplied(res.cover);
+      await onApplied(res.cover, chosen);
     } catch (err) {
       setError(errorText(err, t("ed.saveFailed")));
       setBusy(false);
@@ -85,7 +85,7 @@ export function MatchPicker({ disc: d, query, onApplied, onClose }: Props) {
       <div class="panel picker-panel" ref={bodyRef}>
         <div class="season-head">
           <div class="spacer">
-            <h2 id="mt-heading">{chosen ? t("mt.confirmHeading") : t("mt.heading", { query: answer ? answer.query : query || d.title })}</h2>
+            <h2 id="mt-heading">{chosen ? t("mt.confirmHeading") : t("mt.heading", { query: query || (answer ? answer.query : d.title) })}</h2>
             {!chosen && answer && answer.matches.length > 1 && <p class="muted small">{t("mt.pick")}</p>}
           </div>
           <button type="button" id="mt-close" aria-label={t("close")} onClick={onClose}>✕</button>
@@ -97,7 +97,7 @@ export function MatchPicker({ disc: d, query, onApplied, onClose }: Props) {
         {answer && !chosen && answer.matches.length > 0 && (
           <div class="mt-list">
             {answer.matches.map((m) => (
-              <button key={(m.mbid || m.tmdb_kind + ":" + m.tmdb_id)} type="button" class={"mt-item" + (cd ? " cd" : "")} onClick={() => setChosen(m)}>
+              <button key={(m.mbid || m.tmdb_kind + ":" + m.tmdb_id + ":" + (m.season ?? ""))} type="button" class={"mt-item" + (cd ? " cd" : "")} onClick={() => setChosen(m)}>
                 <span class="mt-pic">{picture(m, thumbUrl) && <img alt="" loading="lazy" src={picture(m, thumbUrl)} />}</span>
                 <span class="mt-text">
                   <span class="mt-title">{m.title}</span>
@@ -117,7 +117,7 @@ export function MatchPicker({ disc: d, query, onApplied, onClose }: Props) {
                 <figcaption class="muted small">{t("mt.now")}</figcaption>
                 <img alt="" src={"/api/cover/" + d.id + "?v=" + d.cover_v} />
                 <b>{d.title}</b>
-                <span class="muted small">{[d.artist, d.year].filter(Boolean).join(" · ")}</span>
+                <span class="muted small">{[d.artist, d.season != null ? t("season", { n: d.season }) : "", d.disc != null ? t("disc", { n: d.disc }) : "", d.year].filter(Boolean).join(" · ")}</span>
               </figure>
               <span class="mt-arrow" aria-hidden="true">→</span>
               <figure class={cd ? "cd" : ""}>
@@ -128,7 +128,7 @@ export function MatchPicker({ disc: d, query, onApplied, onClose }: Props) {
               </figure>
             </div>
             {chosen.overview && <p class="muted small mt-overview-full">{chosen.overview}</p>}
-            <p class="muted small">{t("mt.what")}</p>
+            <p class="muted small">{t(chosen.season != null || chosen.disc != null ? "mt.whatNumbers" : "mt.what")}</p>
             <label class="check"><input id="mt-cover" type="checkbox" checked={cover} onChange={(e) => setCover((e.target as HTMLInputElement).checked)} /> {t("mt.cover")}</label>
           </div>
         )}

@@ -129,6 +129,13 @@ describe("groups", () => {
     const box = { key: "name:box", name: "My Collection" };
     expect(collectionsOf([{ ...d1, collection: box }, { ...d2, collection: box }]).map((c) => c.name)).toEqual(["My Collection"]);
   });
+  it("orders a series by season, then disc", () => {
+    const box = { key: "name:box", name: "Box" };
+    const d = (season: number, n: number) => disc({ id: `S${season}D${n}`, title: "Lost", sort_title: "Lost", season, disc: n, year: season === 2 ? 2005 : 2004, collection: box });
+    const film = disc({ id: "film", title: "Zodiac", year: 2004, collection: box });
+    const [c] = collectionsOf([d(2, 1), d(10, 1), d(1, 2), film, d(2, 2), d(1, 1)]);
+    expect(c.discs.map((x) => x.id)).toEqual(["film", "S1D1", "S1D2", "S2D1", "S2D2", "S10D1"]);
+  });
   it("mixes DVDs, Blu-rays and CDs in a collection, shown in the tab of each", () => {
     const own = { key: "name:dirty dancing", name: "Dirty Dancing" };
     const film = disc({ title: "Dirty Dancing", year: 1987, collection: own });
@@ -226,6 +233,9 @@ describe("layout", () => {
     expect(tabDiscs([a, b, c], { library: "Kids" })).toEqual([a, b]);
     expect(tabDiscs([a, b, c], favorites)).toEqual([b, c]);
     expect(layout([a, b, c], favorites, prefs, "", {}).sections.map((s) => s.title)).toEqual(["DVDs", "Music CDs"]);
+    const blu = disc({ format: "bluray", favorite: true });
+    expect(layout([a, b, c, blu], favorites, prefs, "", {}).sections.map((s) => s.title)).toEqual(["Blu-rays", "DVDs", "Music CDs"]);
+    expect(layout([blu], favorites, prefs, "", {}).sections.map((s) => [s.title, s.items.length])).toEqual([["", 1]]);
   });
   it("searches every library, whatever the tab", () => {
     const a = disc({ title: "Alien", libraries: ["Movies"] });
