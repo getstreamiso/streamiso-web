@@ -25,6 +25,7 @@ export interface SettingsValues {
   stream_fps: number;
   stream_bitrate: number;
   bluray_bitrate: number;
+  video_encoder: string;
   encoder_threads: number;
   player_sessions: number;
   autoplay_next: boolean;
@@ -66,9 +67,17 @@ export interface SourceOrder {
   characters: string[];
 }
 
+/** The words on the graphics chip, for what the player found and the choice saved; null for none. */
+export function encoderNote(gpu: string, choice: string): "encoder.ok" | "encoder.none" | "encoder.failed" | null {
+  if (choice === "cpu" || gpu === "off") return null;
+  return gpu === "ok" ? "encoder.ok" : gpu === "none" ? "encoder.none" : "encoder.failed";
+}
+
 interface SettingsAnswer {
   settings: SettingsValues;
-  choices: { h264_profile: string[]; deinterlace: string[]; library_kind: string[];
+  /** What the player found of the graphics chip, and what encodes; both "" with an older player. */
+  encoder?: { gpu: string; in_use: string };
+  choices: { h264_profile: string[]; video_encoder?: string[]; deinterlace: string[]; library_kind: string[];
     source_order: Record<keyof SourceOrder, string[]>; tvdb_episode_order: string[] };
 }
 
@@ -257,6 +266,18 @@ function JellyfinFields({ values, set }: { values: SettingsValues; set(change: P
   );
 }
 
+/** What encodes the video now, and why the graphics chip does not. choice is the one saved. */
+function EncoderNote({ encoder, choice }: { encoder?: { gpu: string; in_use: string }; choice: string }) {
+  if (!encoder?.gpu) return null;
+  const note = encoderNote(encoder.gpu, choice);
+  return (
+    <p class="small" id="encoder-note">
+      {encoder.in_use && <>{t("encoder.inUse", { what: t(encoder.in_use === "gpu" ? "encoder.gpu" : "encoder.cpu") })} </>}
+      {note && <span class={choice === "gpu" && encoder.gpu !== "ok" ? "error" : "muted"}>{t(note)}</span>}
+    </p>
+  );
+}
+
 /** The parts of the settings, a section of the account page each. */
 export const SETTINGS_SECTIONS = ["libraries", "sources", "playback", "video", "access", "jellyfin"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -407,6 +428,12 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
           <input id="set-bluray_resolution" type="text" list="resolutions" placeholder={t("set.sameAsDvd")}
             value={values.bluray_resolution} onInput={(e) => set({ bluray_resolution: text(e).trim() })} />
         </Field>
+        {answer.choices.video_encoder && <Field id="video_encoder" help={t("set.encoderHelp")}>
+          <select id="set-video_encoder" value={values.video_encoder} onChange={(e) => set({ video_encoder: text(e) })}>
+            {answer.choices.video_encoder.map((c) => <option key={c} value={c}>{t(("encoder." + c) as "encoder.auto")}</option>)}
+          </select>
+          <EncoderNote encoder={answer.encoder} choice={answer.settings.video_encoder} />
+        </Field>}
         <Field id="stream_fps" help={t("set.fpsHelp")}>{number("stream_fps", 10, 60)}</Field>
         <Field id="encoder_threads" help={t("set.threadsHelp")}>{number("encoder_threads", 1, 64)}</Field>
         <Field id="stream_bitrate" help={t("set.bitrateHelp")}>{number("stream_bitrate", 300, 100000, 100)}</Field>
