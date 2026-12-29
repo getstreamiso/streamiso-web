@@ -102,9 +102,11 @@ export function Activity() {
     api<{ users: { id: number; name: string }[] }>("/api/users").then((r) => setUsers(r.users), () => {});
   }, []);
   useEffect(() => {
+    let live = true; // the answer of a filter changed since is dropped
     setLines(null);
-    api<Answer>(query(0)).then((r) => { setLines(r.lines); setMore(r.more); setKinds(r.kinds); setNote(""); },
-      (err) => setNote(errorText(err, t("set.loadFailed"))));
+    api<Answer>(query(0)).then((r) => { if (live) { setLines(r.lines); setMore(r.more); setKinds(r.kinds); setNote(""); } },
+      (err) => { if (live) setNote(errorText(err, t("set.loadFailed"))); });
+    return () => { live = false; };
   }, [user, kind]);
 
   async function older() {
