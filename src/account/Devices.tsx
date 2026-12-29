@@ -77,8 +77,19 @@ export function cleanCode(text: string): string {
   return text.replace(/\D/g, "").slice(0, 6);
 }
 
+/** The app showing a Quick Connect code (POST /api/quickconnect/device). */
+export interface CodeDevice {
+  name: string;
+  agent: string;
+  address: string;
+}
+
+export function codeDeviceName(d: CodeDevice): string {
+  return d.name || describeAgent(d.agent) || t("dev.anApp");
+}
+
 /**
- * Quick Connect: a TV shows a code, and typing it here logs the TV in to this account. A link may bring the code
+ * Quick Connect: a TV shows a code, and typing it here, then agreeing, logs the TV in to this account. A link may bring the code
  * along (/account?code=123456).
  */
 export function QuickConnect({ onDone, focus }: { onDone(): void; focus?: boolean }) {
@@ -90,9 +101,24 @@ export function QuickConnect({ onDone, focus }: { onDone(): void; focus?: boolea
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** What shows the code typed: a link can bring the code of someone else's device. */
+  const [device, setDevice] = useState<CodeDevice | null>(null);
 
-  async function authorize(e: Event) {
+  async function look(e: Event) {
     e.preventDefault();
+    setBusy(true);
+    setDone("");
+    try {
+      setDevice(await api<CodeDevice>("/api/quickconnect/device", json("POST", { code })));
+      setError("");
+    } catch (err) {
+      setError(errorText(err, t("ed.saveFailed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function authorize() {
     setBusy(true);
     try {
       const res = await api<{ device: string }>("/api/quickconnect/authorize", json("POST", { code }));
@@ -104,6 +130,7 @@ export function QuickConnect({ onDone, focus }: { onDone(): void; focus?: boolea
       setDone("");
       setError(errorText(err, t("ed.saveFailed")));
     } finally {
+      setDevice(null);
       setBusy(false);
     }
   }
@@ -112,13 +139,24 @@ export function QuickConnect({ onDone, focus }: { onDone(): void; focus?: boolea
     <section class="panel" id="quickconnect">
       <h3>{t("qc.title")}</h3>
       <p class="muted small">{t("qc.text")}</p>
-      <form class="qc-form" onSubmit={authorize}>
+      <form class="qc-form" onSubmit={look}>
         <label>{t("qc.code")}
           <input ref={input} type="text" inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6}" maxLength={7}
-            value={code} onInput={(e) => setCode(cleanCode((e.target as HTMLInputElement).value))} />
+            value={code} onInput={(e) => { setCode(cleanCode((e.target as HTMLInputElement).value)); setDevice(null); }} />
         </label>
-        <button type="submit" class="primary" disabled={busy || code.length !== 6}>{t("qc.authorize")}</button>
+        <button type="submit" class="primary" disabled={busy || !!device || code.length !== 6}>{t("qc.next")}</button>
       </form>
+      {device && (
+        <div class="qc-device" role="group" aria-label={t("qc.confirm")}>
+          <p>{t("qc.confirm")}</p>
+          <p><strong>{codeDeviceName(device)}</strong> <span class="muted small">{device.address}</span></p>
+          <p class="muted small">{t("qc.warning")}</p>
+          <div class="actions">
+            <button type="button" onClick={() => setDevice(null)}>{t("cancel")}</button>
+            <button type="button" class="primary" disabled={busy} onClick={authorize}>{t("qc.authorize")}</button>
+          </div>
+        </div>
+      )}
       {done && <p class="qc-done">{t("qc.done", { name: done })}</p>}
       <p class="error" hidden={!error}>{error}</p>
     </section>

@@ -91,6 +91,8 @@
 .qc-form button { height: 3rem; box-sizing: border-box; }
 .qc-form .primary { color: #111; background: var(--accent); font-weight: 700; }
 .qc-form .primary:disabled { opacity: .5; }
+.qc-device { margin: 0.875rem 0 0; padding: 0.75rem; border-radius: 0.5rem; background: var(--panel-2); }
+.qc-device p { margin: 0 0 0.5rem; }
 .qc-done { margin: 0.875rem 0 0; padding: 0.75rem; border-radius: 0.5rem; background: var(--panel-2); }
 
 /* The settings */
