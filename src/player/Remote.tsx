@@ -134,7 +134,7 @@ export function Remote({ ctl }: { ctl: RemoteController }) {
             <button type="button" aria-label={t(cd ? "pl.nextTrack" : "pl.nextChapter")} disabled={!allowed || starting} onClick={() => ctl.cmd("chapter_next")}><Icon d={PATH.next} /></button>
           </div>
 
-          {!cd && (
+          {!cd && !(st && st.menus && st.menus.length === 0) && (
             <div class="rm-pad" role="group" aria-label={t("pad.group")}>
               <div class="rm-cross">
                 {pad("up")}

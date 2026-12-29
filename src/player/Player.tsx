@@ -137,7 +137,8 @@ export function Player({ ctl }: { ctl: PlayerController }) {
     setTip({ pct: p, text: fmtTime((p / 100) * length) });
   }
 
-  const padOn = ctl.navPadOn();
+  const noMenus = ctl.noMenus();
+  const padOn = ctl.navPadOn() && !noMenus;
   // The speed button, for a disc whose status gives its speed (not a CD); the menus left of it move over
   const speedShown = typeof st.rate === "number";
   const shift = speedShown ? 46 : 0;
@@ -329,15 +330,15 @@ export function Player({ ctl }: { ctl: PlayerController }) {
             <div class="spacer" />
 
             {/* Icon buttons: their label shows on hover, keyboard focus or a held finger (tip.ts) */}
-            <button id="navpad-toggle" type="button" aria-pressed={padOn ? "true" : "false"} aria-label={t("pl.menuPad")}
+            <button id="navpad-toggle" hidden={noMenus} type="button" aria-pressed={padOn ? "true" : "false"} aria-label={t("pl.menuPad")}
               data-tip={t(padOn ? "pl.hideMenuPad" : "pl.menuPadTip")} onClick={() => ctl.toggleNavPad()} {...holdTip}>
               <svg viewBox="0 0 24 24"><path d="M9 2h6v7H9zm0 13h6v7H9zM2 9h7v6H2zm13 0h7v6h-7zm-3 1a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" /></svg>
             </button>
-            <button id="dvdreturn" class="hide-sm" type="button" aria-label={t("pl.return")} data-tip={t("pl.returnTip")}
+            <button id="dvdreturn" hidden={noMenus} class="hide-sm" type="button" aria-label={t("pl.return")} data-tip={t("pl.returnTip")}
               onClick={() => ctl.returnToMenu()} {...holdTip}>
               <svg viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" /></svg>
             </button>
-            <button id="dvdmenu" class="hide-sm" type="button" aria-label={t("pl.discMenu")}
+            <button id="dvdmenu" hidden={noMenus} class="hide-sm" type="button" aria-label={t("pl.discMenu")}
               data-tip={t(menus ? "pl.discMenus" : "pl.discMenu")}
               aria-haspopup={menus ? "true" : undefined} onClick={() => (menus ? ctl.togglePop("menus") : ctl.menu())} {...holdTip}>
               <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" /></svg>
