@@ -111,7 +111,7 @@ export function Setup() {
                 onInput={(e) => setName((e.target as HTMLInputElement).value)} />
             </label>
             <label>{t("acc.password")}
-              <input id="setup-password" type="password" autocomplete="new-password" required minLength={4} value={password}
+              <input id="setup-password" type="password" autocomplete="new-password" required minLength={8} value={password}
                 onInput={(e) => setPassword((e.target as HTMLInputElement).value)} />
             </label>
             <label>{t("acc.confirm")}

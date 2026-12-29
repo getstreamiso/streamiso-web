@@ -279,7 +279,7 @@ export function Join({ token }: { token: string }) {
               onInput={(e) => setName((e.target as HTMLInputElement).value)} />
           </label>
           <label>{t("acc.password")}
-            <input id="join-password" type="password" autocomplete="new-password" required minLength={4} value={password}
+            <input id="join-password" type="password" autocomplete="new-password" required minLength={8} value={password}
               autofocus={!!inv.username} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} />
           </label>
           <label>{t("acc.confirm")}
