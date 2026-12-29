@@ -90,6 +90,7 @@ export function Editor({ disc: d, all, knownGenres, aliases, tmdbOn, musicbrainz
   }, [picker, matching]);
 
   const pendingUrl = useMemo(() => (pendingFile ? URL.createObjectURL(pendingFile) : ""), [pendingFile]);
+  useEffect(() => () => { if (pendingUrl) URL.revokeObjectURL(pendingUrl); }, [pendingUrl]);
 
   const genreList = () => genres.split(",").map((s) => s.trim()).filter(Boolean);
 
