@@ -506,6 +506,12 @@ export class PlayerController {
     return this.s.navPadPref !== null ? this.s.navPadPref : true;
   }
 
+  /** Whether the disc plays without its menus: a Blu-ray opened at a title, which lists none. */
+  noMenus(): boolean {
+    const menus = this.s.status?.menus;
+    return !!menus && menus.length === 0;
+  }
+
   toggleNavPad(): void {
     const on = !this.navPadOn();
     this.set({ navPadPref: on });

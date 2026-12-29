@@ -215,6 +215,7 @@ body.nofs #full { display: none; }   /* no fullscreen here (Android WebView, iPh
 #navpad .np-close svg { width: 22px; height: 22px; }
 #navpad-toggle[aria-pressed="true"] { color: var(--accent); }
 body.audio #navpad-toggle { display: none; }
+#navpad-toggle[hidden], #dvdreturn[hidden], #dvdmenu[hidden] { display: none; }
 @media (max-width: 700px) {
   #navpad { right: 12px; bottom: 112px; }
 }
