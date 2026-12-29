@@ -107,6 +107,7 @@ export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onCl
   const trailerButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    let live = true; // an answer that comes after another disc opened here is not this one's
     playRef.current?.focus();
     if (pageRef.current) pageRef.current.scrollTop = 0;
     setTracks(undefined);
@@ -116,23 +117,26 @@ export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onCl
     setCredits([]);
     setAlbum(null);
     // an album's description, from Wikipedia: asked apart, since it may wait on MusicBrainz
-    if (d.kind === "cd") api<AlbumAnswer>("/api/disc/" + d.id + "/album").then(setAlbum, () => undefined);
+    if (d.kind === "cd") api<AlbumAnswer>("/api/disc/" + d.id + "/album").then((x) => { if (live) setAlbum(x); }, () => undefined);
     api<DiscDetail>("/api/disc/" + d.id).then((x) => {
+      if (!live) return;
       setCredits(x.credits || []);
       setTracks(x.tracks || []);
       setDvd(x.dvd);
       setLangs(x.langs && x.default_langs ? { chosen: x.langs, defaults: x.default_langs } : null);
       setPeople(x.people || []);
-    }, () => setTracks([]));
+    }, () => { if (live) setTracks([]); });
+    return () => { live = false; };
   }, [d.id]);
 
   // while the chapters' stills are being made, they show as they come
   useEffect(() => {
     if (!dvd || dvd.thumbs_pending === 0) return;
+    let live = true;
     const timer = setTimeout(() => {
-      api<DiscDetail>("/api/disc/" + d.id).then((x) => setDvd(x.dvd), () => undefined);
+      api<DiscDetail>("/api/disc/" + d.id).then((x) => { if (live) setDvd(x.dvd); }, () => undefined);
     }, 3000);
-    return () => clearTimeout(timer);
+    return () => { live = false; clearTimeout(timer); };
   }, [dvd, d.id]);
 
   // the trailer's close button while it shows, its own button again once it closes

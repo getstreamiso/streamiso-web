@@ -7,6 +7,7 @@ import { currentLang, has, t, tn } from "../shared/i18n";
 import { lineText, type ActivityLine } from "./Activity";
 import type { Stats } from "./Stats";
 import { detailsText, type Task } from "./Tasks";
+import { whenShown } from "../shared/shown";
 
 interface Space { free: number; total: number }
 export interface DashboardInfo {
@@ -87,6 +88,8 @@ export function Dashboard() {
   useEffect(() => {
     let gone = false, timer = 0;
     const load = async () => {
+      await whenShown();
+      if (gone) return;
       const [i, s, k, a, w] = await Promise.allSettled([
         api<DashboardInfo>("/api/dashboard"),
         api<{ sessions: Session[] }>("/api/sessions"),

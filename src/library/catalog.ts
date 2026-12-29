@@ -68,8 +68,11 @@ export const DEFAULT_GENRES = [
   "Science Fiction", "Thriller", "War", "Western",
 ];
 
+// one for all the comparisons: localeCompare with options makes one each time
+const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+
 export function cmpText(a: unknown, b: unknown): number {
-  return String(a).localeCompare(String(b), "en", { sensitivity: "base", numeric: true });
+  return collator.compare(String(a), String(b));
 }
 
 function num(v: number | null | undefined, fallback: number): number {

@@ -86,6 +86,16 @@ export const loadSettings = () => api<SettingsAnswer>("/api/settings");
 export const saveSettings = (change: Partial<SettingsValues>) =>
   api<SettingsAnswer>("/api/settings", json("PUT", change));
 
+/** What differs from the settings loaded: only that is sent, so a save does not put back what another screen (the
+ * activity log's days) or another administrator changed since. */
+export function changedSettings<T extends object>(from: T, to: T): Partial<T> {
+  const out: Partial<T> = {};
+  for (const k of Object.keys(to) as (keyof T)[]) {
+    if (JSON.stringify(from[k]) !== JSON.stringify(to[k])) out[k] = to[k];
+  }
+  return out;
+}
+
 const TMDB_LANGUAGES = ["en-US", "en-GB", "pt-BR", "pt-PT", "es-ES", "es-MX", "fr-FR", "de-DE", "it-IT", "ja-JP"];
 const DISC_LANGUAGES = ["pt", "en", "es", "fr", "de", "it", "ja"];
 const RESOLUTIONS = ["640x360", "854x480", "1024x576", "1280x720", "1920x1080"];
@@ -332,7 +342,7 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       return;
     }
     setNote({ text: "", error: false });
-    const change = { ...values!, allowed_hosts: hosts.split(/[\s,]+/).filter(Boolean) };
+    const change = changedSettings(answer!.settings, { ...values!, allowed_hosts: hosts.split(/[\s,]+/).filter(Boolean) });
     await saving.run(() => saveSettings(change).then(show, (err) => {
       setNote({ text: errorText(err, t("ed.saveFailed")), error: true }); // why: the field to fix
       throw err;

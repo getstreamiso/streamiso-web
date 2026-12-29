@@ -56,6 +56,7 @@ export class RemoteController {
   private toastTimer = 0;
   private volumeUntil = 0; // the chosen volume shows until then, instead of the player's
   private polling = false;
+  private pollingGroup = false;
   private disc = "";
 
   constructor(sessionId: string) {
@@ -120,10 +121,12 @@ export class RemoteController {
   }
 
   private pollGroup(): void {
-    if (document.hidden) return;
+    if (this.pollingGroup || document.hidden) return;
+    this.pollingGroup = true;
     call<Group>(this.path + "/group?after=0&remote=1").then((r) => {
+      this.pollingGroup = false;
       if (r.ok) this.set({ group: r.body });
-    }, () => undefined);
+    }, () => { this.pollingGroup = false; });
   }
 
   /** Whether the user may drive the session: the server says so in the group (unknown yet: yes). */

@@ -135,7 +135,7 @@ function Password({ jellyfin }: { jellyfin: boolean }) {
         <input type="password" autocomplete="current-password" required value={current} onInput={(e) => setCurrent(value(e))} />
       </label>
       <label>{t("acc.new")}
-        <input type="password" autocomplete="new-password" required minLength={4} value={next} onInput={(e) => setNext(value(e))} />
+        <input type="password" autocomplete="new-password" required minLength={8} value={next} onInput={(e) => setNext(value(e))} />
       </label>
       <label>{t("acc.confirm")}
         <input type="password" autocomplete="new-password" required value={confirm} onInput={(e) => setConfirm(value(e))} />
@@ -191,7 +191,7 @@ function UserForm({ user, me, libraries, onDone }: { user: Me | null; me: Me; li
       </label>
       {user?.jellyfin ? <p class="muted small">{t("acc.jellyfinUser")}</p> : (
         <label>{user ? t("acc.newPassword") : t("acc.password")}
-          <input type="password" autocomplete="new-password" required={!user} minLength={4} value={password}
+          <input type="password" autocomplete="new-password" required={!user} minLength={8} value={password}
             onInput={(e) => setPassword(value(e))} />
         </label>
       )}

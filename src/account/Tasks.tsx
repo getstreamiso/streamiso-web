@@ -3,6 +3,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorText, json } from "../shared/api";
 import { currentLang, decimal, t, tn, type Key } from "../shared/i18n";
+import { whenShown } from "../shared/shown";
 
 export interface TaskTrigger {
   kind: "interval" | "daily" | "startup" | "after_scan";
@@ -211,7 +212,7 @@ export function Tasks() {
   useEffect(() => {
     let timer = 0;
     let gone = false;
-    const load = () => api<{ tasks: Task[] }>("/api/tasks").then((x) => {
+    const load = () => whenShown().then(() => api<{ tasks: Task[] }>("/api/tasks")).then((x) => {
       if (gone) return;
       setTasks(x.tasks);
       setNote("");

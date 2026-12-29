@@ -129,9 +129,11 @@ export function StatsSection() {
   const [note, setNote] = useState("");
 
   useEffect(() => {
+    let live = true;
     setNote("");
     api<{ stats: Stats; periods: number[] }>("/api/stats?days=" + days + "&tz=" + new Date().getTimezoneOffset())
-      .then((r) => { setStats(r.stats); setPeriods(r.periods); }, (err) => setNote(errorText(err, t("set.loadFailed"))));
+      .then((r) => { if (live) { setStats(r.stats); setPeriods(r.periods); } }, (err) => { if (live) setNote(errorText(err, t("set.loadFailed"))); });
+    return () => { live = false; };
   }, [days]);
 
   const s = stats;
