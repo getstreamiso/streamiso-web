@@ -3,6 +3,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorText } from "../shared/api";
 import { currentLang, t } from "../shared/i18n";
+import { whenShown } from "../shared/shown";
 
 export interface LogLine { at: number; level: "info" | "warning" | "error"; text: string }
 type Source = "catalog" | "player";
@@ -39,12 +40,15 @@ export function Logs() {
   useEffect(() => {
     let live = true;
     setLines(null);
+    let timer = 0;
+    // The next request only leaves after the answer to the last one, and while the page shows.
     const load = () => api<{ lines: LogLine[] }>("/api/logs?source=" + source + (problems ? "&min=warning" : "")).then(
       (res) => { if (live) { setLines(res.lines); setError(""); } },
-      (err) => { if (live) { setError(errorText(err, t("logs.loadFailed"))); setLines([]); } });
+      (err) => { if (live) { setError(errorText(err, t("logs.loadFailed"))); setLines([]); } },
+    ).then(() => { if (live && follow) timer = window.setTimeout(next, REFRESH); });
+    const next = () => whenShown().then(() => { if (live) load(); });
     load();
-    const timer = follow ? setInterval(load, REFRESH) : 0;
-    return () => { live = false; if (timer) clearInterval(timer); };
+    return () => { live = false; clearTimeout(timer); };
   }, [source, problems, follow]);
 
   function download() {

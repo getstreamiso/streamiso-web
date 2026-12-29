@@ -2,6 +2,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../shared/api";
 import { t } from "../shared/i18n";
+import { whenShown } from "../shared/shown";
 
 export interface ThumbsStatus {
   available: boolean; // false: no ffmpeg in the catalog's image
@@ -16,7 +17,7 @@ export function ThumbsProgress() {
   useEffect(() => {
     let timer = 0;
     let gone = false;
-    const load = () => api<ThumbsStatus>("/api/thumbs").then((x) => {
+    const load = () => whenShown().then(() => api<ThumbsStatus>("/api/thumbs")).then((x) => {
       if (gone) return;
       setS(x);
       timer = window.setTimeout(load, x.working ? 2000 : 10000);
