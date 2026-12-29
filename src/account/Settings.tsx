@@ -315,7 +315,7 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
   }
 
   const set = (change: Partial<SettingsValues>) => setValues({ ...values, ...change });
-  const number = (id: "stream_fps" | "stream_bitrate" | "bluray_bitrate" | "encoder_threads" | "player_sessions" | "stream_keyint",
+  const number = (id: "stream_bitrate" | "bluray_bitrate" | "encoder_threads" | "player_sessions" | "stream_keyint",
     min: number, max: number, step = 1) => (
     <input id={"set-" + id} type="number" required min={min} max={max} step={step} value={values[id]}
       onInput={(e) => set({ [id]: Number(text(e)) })} />
@@ -434,7 +434,13 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
           </select>
           <EncoderNote encoder={answer.encoder} choice={answer.settings.video_encoder} />
         </Field>}
-        <Field id="stream_fps" help={t("set.fpsHelp")}>{number("stream_fps", 10, 60)}</Field>
+        <Field id="stream_fps" help={t("set.fpsHelp")}>{
+          <select id="set-stream_fps" value={values.stream_fps} onChange={(e) => set({ stream_fps: Number(text(e)) })}>
+            {/* a limit set through the API shows too */}
+            {[0, 30, 25, values.stream_fps].filter((n, i, all) => all.indexOf(n) === i).map((n) =>
+              <option key={n} value={n}>{n ? t("fps.most", { n }) : t("fps.auto")}</option>)}
+          </select>
+        }</Field>
         <Field id="encoder_threads" help={t("set.threadsHelp")}>{number("encoder_threads", 1, 64)}</Field>
         <Field id="stream_bitrate" help={t("set.bitrateHelp")}>{number("stream_bitrate", 300, 100000, 100)}</Field>
         <Field id="bluray_bitrate" help={t("set.blurayBitrateHelp")}>{number("bluray_bitrate", 300, 100000, 100)}</Field>
