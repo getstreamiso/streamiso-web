@@ -63,6 +63,7 @@ export function PlaylistPage({ id, onClose, onPlay }: PageProps) {
   useEffect(() => {
     setP(null);
     playlists.get(id).then((x) => {
+      kept.current = x;
       setP(x);
       pageTitle(x.name);
       setTimeout(() => playRef.current?.focus(), 0);
@@ -82,13 +83,18 @@ export function PlaylistPage({ id, onClose, onPlay }: PageProps) {
     (button || row?.querySelector<HTMLElement>(".pl-play"))?.focus();
   }, [p]);
 
-  // A change shows at once, and goes back as it was if the server refuses it.
+  // A change shows at once, and goes back to what the server has if it refuses it. They are sent one at a time, in
+  // order: with quick moves, an older list would else arrive last, or an older answer undo the newer on the screen.
+  const kept = useRef<Playlist | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
   function change(next: Partial<Playlist>, send: () => Promise<Playlist>) {
-    const before = p;
     setP((x) => x && { ...x, ...next });
-    send().then(setP, (err) => {
-      setP(before);
+    waiting.current++;
+    queue.current = queue.current.then(send).then((x) => { kept.current = x; }, (err) => {
       alert(errorText(err, t("saveFailedRetry")));
+    }).then(() => {
+      if (--waiting.current === 0) setP(kept.current);
     });
   }
   function setItems(list: PlaylistItem[]) {
