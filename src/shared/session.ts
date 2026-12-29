@@ -38,6 +38,11 @@ export async function loadMe(): Promise<Me> {
 
 /** Where the login goes next: a path on this server only. */
 export function nextPath(): string {
-  const next = new URLSearchParams(window.location.search).get("next") || "/";
-  return next.charAt(0) === "/" && next.charAt(1) !== "/" && next.charAt(1) !== "\\" ? next : "/";
+  return localPath(new URLSearchParams(window.location.search).get("next"));
+}
+
+/** The path if it is one of this server's, else "/". "//host" and "/\host" are other servers' addresses, and so is
+ * either with a tab or a line break in it, which browsers take out of an address. */
+export function localPath(path: string | null): string {
+  return path && /^\/(?![/\\])[^\u0000-\u001f]*$/.test(path) ? path : "/";
 }
