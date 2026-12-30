@@ -154,7 +154,8 @@ export function Remote({ ctl }: { ctl: RemoteController }) {
             </div>
           )}
 
-          <div class="rm-volume">
+          {/* watching together, each device has its own volume */}
+          {!s.group?.together && <div class="rm-volume">
             <button type="button" aria-label={t(s.volume === 0 ? "pl.unmute" : "pl.mute")} disabled={!allowed}
               onClick={() => ctl.setVolume(s.volume === 0 ? 100 : 0)}>
               <Icon d={s.volume === 0 ? PATH.mute : PATH.vol} />
@@ -162,7 +163,7 @@ export function Remote({ ctl }: { ctl: RemoteController }) {
             <input type="range" min="0" max="100" step="5" value={String(s.volume)} aria-label={t("pl.volume")} disabled={!allowed}
               onChange={(e) => ctl.setVolume(parseInt((e.target as HTMLInputElement).value, 10))} />
             <span class="rm-vol-n">{s.volume}</span>
-          </div>
+          </div>}
 
           {!cd && st && (
             <div class="rm-tracks">

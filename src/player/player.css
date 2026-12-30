@@ -229,7 +229,7 @@ body.group-open #group-btn { color: var(--accent); }
 #ro-tag { margin-left: 14px; padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, .12); color: var(--muted);
   font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 40%; }
 /* someone who does not control the session: what it would refuse is out of reach */
-body.readonly #controls > button:not(#full):not(#group-btn), body.readonly .vol, body.readonly #seek,
+body.readonly #controls > button:not(#full):not(#group-btn), body.readonly #seek,
 body.readonly #av-tracks li { opacity: .35; pointer-events: none !important; }
 body.readonly #navpad, body.readonly #navpad-toggle { display: none; }
 
@@ -250,16 +250,22 @@ body.readonly #navpad, body.readonly #navpad-toggle { display: none; }
 #group .label.primary { background: var(--accent); color: #111; }
 #group .label.primary:hover { background: #ffc94a; }
 #group .label.primary svg { fill: #111; }
-#group .grp-switch-off { margin-top: 12px; align-self: flex-start; color: var(--muted); }
+#group .grp-switch-off { margin-top: 8px; color: var(--muted); }
 .grp-people ul { list-style: none; margin: 0; padding: 0; max-height: 150px; overflow: auto; }
 .grp-people li { display: flex; align-items: center; padding: 6px 0; }
 .grp-people .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grp-people .tag { font-size: 12px; color: var(--accent); }
 .grp-check { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; cursor: pointer; font-size: 14px; }
+.grp-check.off { cursor: default; color: var(--muted); }
 .grp-check.small { margin: 0; font-size: 12px; color: var(--muted); }
 .grp-check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
-.grp-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.grp-chat ol { flex: 1; min-height: 80px; list-style: none; margin: 0; padding: 0; overflow: auto; }
+/* what is above the message field scrolls; the field and the reactions are always in sight */
+.grp-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.grp-body > * { flex: none; }
+.grp-write { flex: none; }
+#group .grp-body > .grp-chat { flex: 1 0 180px; min-height: 0; height: 180px; }
+.grp-chat { display: flex; flex-direction: column; }
+.grp-chat ol { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; overflow: auto; }
 .grp-chat li { padding: 5px 0; line-height: 1.35; overflow-wrap: anywhere; }
 .grp-chat li.empty { color: var(--muted); font-size: 14px; }
 .grp-chat .who { font-weight: 700; margin-right: 6px; }
@@ -268,7 +274,7 @@ body.readonly #navpad, body.readonly #navpad-toggle { display: none; }
 .grp-chat li.reaction .emoji { font-size: 20px; vertical-align: middle; }
 .grp-reactions { display: flex; justify-content: space-between; margin: 10px 0 8px; }
 .grp-reactions .emoji { width: 42px; height: 42px; font-size: 22px; }
-.grp-chat form { display: flex; gap: 8px; }
+.grp-write form { display: flex; gap: 8px; }
 #grp-text { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 20px; font: inherit;
   color: var(--fg); background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); outline: none; }
 #grp-text:focus { border-color: var(--accent); }
@@ -286,8 +292,29 @@ body.readonly #navpad, body.readonly #navpad-toggle { display: none; }
 #notes .note { margin-bottom: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .78); line-height: 1.35;
   overflow-wrap: anywhere; animation: note-in .2s ease-out; }
 @keyframes note-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* The picture makes room for the panel: at its left, or above it on a phone held upright */
+body.group-open #player, body.group-open #audioview { width: calc(100% - 340px); right: auto; }
+body.group-open #navpad { right: 364px; }
+@media (min-width: 1100px) {
+  body.group-open #ui { right: 340px; }
+  body.group-open #handle { left: calc(50% - 170px); }
+}
+@media (max-width: 540px) {
+  body.group-open #player, body.group-open #audioview { width: 100%; height: 40%; bottom: auto; }
+  body.group-open #navpad { right: 12px; bottom: calc(60% + 12px); }
+  #group { top: 40%; width: 100%; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+}
+@media (max-width: 540px), (max-height: 520px) {
+  #group { padding: 8px 12px 10px; }
+  /* one scroll for all, instead of a list that scrolls inside a panel that scrolls */
+  #group .grp-body > .grp-chat { flex: none; height: auto; }
+  .grp-chat ol, .grp-people ul { overflow: visible; max-height: none; }
+  .grp-reactions { margin: 4px 0; }
+}
+/* the keyboard of a phone held sideways leaves room for little more than the field */
+@media (max-height: 240px) { #group header, #group .grp-body { display: none; } #group { justify-content: flex-end; } }
+@media (max-height: 420px) { #navpad:not([style*="top"]) { bottom: 56px; } }
 @media (max-width: 700px) {
-  #group { width: 100%; }
   #ro-tag { display: none; }
   #notes { left: 12px; top: 70px; }
 }

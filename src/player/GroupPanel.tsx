@@ -19,15 +19,19 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
   const g = s.group;
   const [text, setText] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const count = s.messages.length;
 
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
+    // on a small screen the panel scrolls as a whole, not the list (player.css): the newest message in sight too
+    if (bodyRef.current && count) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
   }, [count, s.groupOpen]);
   useEffect(() => {
-    if (s.groupOpen) inputRef.current?.focus();
+    // not on a touch screen, where the keyboard would cover half of it before anyone wants to write
+    if (s.groupOpen && s.groupAsked && !window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
   }, [s.groupOpen]);
 
   if (!s.groupOpen || !g) return null;
@@ -66,6 +70,7 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
           ) : <p class="hint" id="grp-off-hint">{t("grp.offNotYours")}</p>}
         </div>
       ) : (<>
+      <div class="grp-body" ref={bodyRef}>
       <div class="grp-invite">
         <button type="button" class="label" id="grp-invite" onClick={() => ctl.copyInvite()}>
           <svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z" /></svg>
@@ -76,19 +81,18 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
 
       <section class="grp-people" aria-label={t("grp.watching")}>
         <h4>{t("grp.watching")}</h4>
-        {g.can_control && (
-          <label class="grp-check">
-            <input type="checkbox" id="grp-everyone" checked={g.control.everyone}
-              onChange={(e) => ctl.setControl((e.target as HTMLInputElement).checked, g.control.users.map((u) => u.id))} />
-            {t("grp.everyone")}
-          </label>
-        )}
+        {/* everyone sees it, and whoever opened the session changes it */}
+        <label class={"grp-check" + (g.can_set_control ? "" : " off")}>
+          <input type="checkbox" id="grp-everyone" checked={g.control.everyone} disabled={!g.can_set_control}
+            onChange={(e) => ctl.setControl((e.target as HTMLInputElement).checked, g.control.users.map((u) => u.id))} />
+          {t("grp.everyone")}
+        </label>
         <ul>
           {everyone.map((p) => (
             <li key={p.id}>
               <span class="name">{p.name}</span>
               {p.id === openerId ? <span class="tag">{t("grp.host")}</span>
-                : g.can_control && !g.control.everyone ? (
+                : g.can_set_control && !g.control.everyone ? (
                   <label class="grp-check small">
                     <input type="checkbox" checked={controls(g, p.id)}
                       onChange={(e) => ctl.setControl(false, toggledUsers(g, p.id, (e.target as HTMLInputElement).checked))} />
@@ -99,6 +103,9 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
           ))}
         </ul>
         {!g.can_control && <p class="hint" id="grp-readonly">{t("grp.controlledBy", { names: controllerNames(g).join(", ") })}</p>}
+        {g.can_switch && (
+          <button type="button" class="label grp-switch-off" id="grp-off" onClick={() => ctl.setTogether(false)}>{t("grp.turnOff")}</button>
+        )}
       </section>
 
       <section class="grp-chat" aria-label={t("grp.chat")}>
@@ -113,6 +120,10 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
             </li>
           ))}
         </ol>
+      </section>
+      </div>
+
+      <div class="grp-write">
         <div class="grp-reactions" role="group" aria-label={t("grp.reactions")}>
           {g.reactions.map((r) => (
             <button key={r} type="button" class="emoji" aria-label={r} onClick={() => ctl.react(r)}>{r}</button>
@@ -123,10 +134,7 @@ export function GroupPanel({ ctl }: { ctl: PlayerController }) {
             value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
           <button type="submit" class="label" disabled={!text.trim()}>{t("grp.send")}</button>
         </form>
-      </section>
-      {g.can_switch && (
-        <button type="button" class="label grp-switch-off" id="grp-off" onClick={() => ctl.setTogether(false)}>{t("grp.turnOff")}</button>
-      )}
+      </div>
       </>)}
     </aside>
   );

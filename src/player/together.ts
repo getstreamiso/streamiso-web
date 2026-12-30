@@ -22,6 +22,8 @@ export interface Group {
   together: boolean;
   control: { everyone: boolean; users: GroupUser[] };
   can_control: boolean;
+  /** The caller decides who controls the session (whoever opened it). */
+  can_set_control: boolean;
   /** The caller turns watching together on and off (the opener, an administrator). */
   can_switch: boolean;
   messages: GroupMessage[];
@@ -77,4 +79,12 @@ export function toggledUsers(g: Group, id: number, on: boolean): number[] {
 /** The address that invites someone to the session: its player page. */
 export function inviteLink(origin: string, session: string): string {
   return origin + "/player?session=" + encodeURIComponent(session);
+}
+
+/**
+ * Whether the volume is each device's own, set in its page: watching together, and for whoever does not control the
+ * session. Else it is the session's, which its remote control changes too.
+ */
+export function ownVolume(g: Pick<Group, "together" | "can_control">): boolean {
+  return g.together || !g.can_control;
 }
