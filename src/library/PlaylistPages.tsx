@@ -1,5 +1,6 @@
 // The library's Playlists tab (the user's playlists, as cards), and the page of one playlist over the library: its
 // items in order, each played from, moved, or taken out; the playlist renamed, played, deleted.
+import { here, placeOf, restorePlace } from "../shared/place";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Playlist, PlaylistItem } from "../shared/types";
 import { errorText } from "../shared/api";
@@ -66,7 +67,10 @@ export function PlaylistPage({ id, onClose, onPlay }: PageProps) {
       kept.current = x;
       setP(x);
       pageTitle(x.name);
-      setTimeout(() => playRef.current?.focus(), 0);
+      setTimeout(() => {
+        const place = placeOf(here());
+        if (!place || !restorePlace(pageRef.current, place)) playRef.current?.focus();
+      }, 0);
     }, () => setFailed(true));
   }, [id]);
 

@@ -1,10 +1,11 @@
 // The collections (several films of a story, or discs put together in the editor): a wide card each, over a picture
 // of theirs, with the covers of the first films; the page of one, with its films; and the page of them all.
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Disc } from "../shared/types";
 import { api, errorText, json } from "../shared/api";
 import { t, tn } from "../shared/i18n";
 import { Icon } from "../shared/icons";
+import { here, placeOf, restorePlace } from "../shared/place";
 import { pageKeys } from "./BrowsePage";
 import { DiscItem } from "./Cards";
 import type { DiscActions } from "./Cards";
@@ -45,11 +46,13 @@ function Back({ to, onClose }: { to: { current: HTMLButtonElement | null }; onCl
   );
 }
 
-/** The refs and the keys of a page of cards; its first card gets the focus. */
+/** The refs and the keys of a page of cards; its first card gets the focus, or the page goes back to where it was left. */
 function usePage(onClose: () => void) {
   const pageRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => { // before it shows, not to flash its top
+    const place = placeOf(here());
+    if (place && restorePlace(pageRef.current, place)) return;
     (pageRef.current?.querySelector<HTMLElement>(".card") || backRef.current)?.focus({ preventScroll: true });
   }, []);
   return { pageRef, backRef, onKey: (e: KeyboardEvent) => pageKeys(e, pageRef.current, backRef.current, onClose) };

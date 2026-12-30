@@ -33,6 +33,7 @@ import { loadPrefs, markPlaying, savePrefs, stopIfWeStartedIt } from "./prefs";
 import type { Places } from "./unfold";
 import { fold, places, settle } from "./unfold";
 import { returnHere } from "../shared/returnTo";
+import { freshPlace, here, keepPlace, openedFrom, placeOf, restorePlace } from "../shared/place";
 import { pageTitle } from "../shared/pageTitle";
 import type { Me } from "../shared/session";
 import { useSessions, WatchingNow } from "./WatchingNow";
@@ -67,15 +68,16 @@ interface Route {
   q: string;
 }
 
-function parseRoute(): Route {
-  const parts = window.location.pathname.split("/").filter(Boolean).map((p) => {
+function parseRoute(address = here()): Route {
+  const at = new URL(address, window.location.origin);
+  const parts = at.pathname.split("/").filter(Boolean).map((p) => {
     try {
       return decodeURIComponent(p);
     } catch {
       return p;
     }
   });
-  const q = new URLSearchParams(window.location.search).get("q") || "";
+  const q = at.searchParams.get("q") || "";
   const [kind, value] = parts;
   if (kind === "all") return { tab: EVERYTHING, layer: null, q };
   if (kind === "favorites") return { tab: FAVORITES, layer: null, q };
@@ -167,7 +169,7 @@ export function Library({ me }: { me: Me }) {
   const [data, setData] = useState<Data | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
-  const start = useMemo(parseRoute, []);
+  const start = useMemo(() => parseRoute(), []);
   const [filter, setFilter] = useState(start.q);
   const [searchOpen, setSearchOpen] = useState(!!start.q);
   const [tabKey, setTabKey] = useState(() => start.tab || lastTab());
@@ -190,6 +192,9 @@ export function Library({ me }: { me: Me }) {
   const firstLoad = useRef(true);
   // after the next render: what gets the focus
   const focusNext = useRef<{ id?: string; group?: string; inGroup?: string } | null>(null);
+
+  // the library goes back to where it was left: after a page over it closes, or on the way back from the player
+  const comingBack = useRef(!start.layer);
 
   const discs = data ? data.discs : [];
   const aliases = data ? data.aliases : {};
@@ -230,6 +235,7 @@ export function Library({ me }: { me: Me }) {
       if (route.tab) setTabKey(route.tab);
       setFilter(route.q);
       if (route.q) setSearchOpen(true);
+      if (!route.layer) comingBack.current = true;
       setLayer((open) => {
         if (open && "disc" in open && !route.layer) focusNext.current = { id: open.disc };
         if (open && "collection" in open && !route.layer) focusNext.current = { group: "collection:" + open.collection };
@@ -277,6 +283,7 @@ export function Library({ me }: { me: Me }) {
 
   function chooseTab(key: string) {
     setTabKey(key);
+    comingBack.current = false;
     setLayer(null); // a page open under the bar gives way to the tab
     history.replaceState(null, "", withQuery(tabPath(key), filter));
     try {
@@ -349,6 +356,18 @@ export function Library({ me }: { me: Me }) {
   }, [data, layer, page, collectionPage]);
 
   useEffect(() => {
+    if (data && !layer && comingBack.current) {
+      const place = placeOf(here());
+      if (place?.open && place.open !== expanded && firstLoad.current && view.sections.some((sec) => sec.items.some((it) => isGroup(it) && it.key === place.open))) {
+        setExpanded(place.open); // its discs show first: this runs again
+        return;
+      }
+      comingBack.current = false;
+      if (place) {
+        if (restorePlace(null, place)) focusNext.current = null;
+        firstLoad.current = false;
+      }
+    }
     const f = focusNext.current;
     if (f) {
       focusNext.current = null;
@@ -393,7 +412,7 @@ export function Library({ me }: { me: Me }) {
       push({ decade });
     },
     playMix(by, value, radio) {
-      returnHere();
+      returnHere(expanded);
       api<{ player_url: string; session: string }>("/api/mix/play", json("POST", { by, value, radio })).then((res) => {
         markPlaying(res.session);
         window.location.href = res.player_url;
@@ -401,7 +420,7 @@ export function Library({ me }: { me: Me }) {
     },
     play(d, resume, start, together) {
       setOpening(d);
-      returnHere();
+      returnHere(expanded);
       api<{ player_url: string; session: string }>("/api/play/" + d.id, json("POST", { resume: !!resume && !start, ...start, ...(together ? { together: true } : {}) })).then((res) => {
         markPlaying(res.session);
         handSplash(splashOf(d));
@@ -492,6 +511,8 @@ export function Library({ me }: { me: Me }) {
   }
 
   function push(next: Layer) {
+    keepPlace(expanded);
+    freshPlace(layerPath(next));
     history.pushState({ pushed: true }, "", layerPath(next));
     setLayer(next);
   }
@@ -519,8 +540,14 @@ export function Library({ me }: { me: Me }) {
     if (history.state && history.state.pushed) {
       history.back(); // popstate closes it
     } else {
-      history.replaceState(null, "", withQuery(tabPath(activeKey), filter));
-      setLayer(null);
+      // back from the player, the page it was opened from is no step of the history any more
+      const to = openedFrom(here());
+      const route = to ? parseRoute(to) : null;
+      history.replaceState(null, "", to || withQuery(tabPath(activeKey), filter));
+      if (route?.tab) setTabKey(route.tab);
+      if (route) setFilter(route.q);
+      comingBack.current = !route?.layer;
+      setLayer(route ? route.layer : null);
     }
   }
 

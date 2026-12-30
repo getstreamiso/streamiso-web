@@ -2,9 +2,10 @@
 // biography, from TMDB), or of an artist (the same from MusicBrainz and Wikipedia): the discs of the library with it,
 // or with them (an artist's CDs, by the name on them), below. It opens over the library (or a disc's page) as a step in the history, like a disc's page.
 import { Fragment } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ArtistAnswer, Disc, PersonAnswer } from "../shared/types";
 import { api } from "../shared/api";
+import { here, placeOf, restorePlace } from "../shared/place";
 import { pageTitle } from "../shared/pageTitle";
 import { currentLang, has, t, tn } from "../shared/i18n";
 import { DiscItem } from "./Cards";
@@ -115,19 +116,25 @@ export function BrowsePage({ genre, person, artist, decade, discs, aliases, acti
     : decade !== undefined ? decadeAlbums(discs, decade)
     : who ? who.discs.map((x) => discs.find((d) => d.id === x.id)).filter((d): d is Disc => !!d) : [];
 
-  // the first disc once there is one, else the way back
+  // the first disc once there is one (or the page where it was left), else the way back
   const focused = useRef(false);
-  useEffect(() => {
+  const place = useMemo(() => placeOf(here()), []);
+  useLayoutEffect(() => { // before it shows, not to flash its top
     if (focused.current) return;
     const first = pageRef.current?.querySelector<HTMLElement>(".card");
     if (first) {
-      first.focus({ preventScroll: true }); // the person's details stay in sight
       focused.current = true;
+      if (place && restorePlace(pageRef.current, place)) return;
+      first.focus({ preventScroll: true }); // the person's details stay in sight
     } else if (genre !== undefined || artist !== undefined || decade !== undefined || who || failed) {
       backRef.current?.focus();
       focused.current = true;
     }
   }, [list.length, who, failed]);
+  // an artist's details come after their albums and push them down
+  useLayoutEffect(() => {
+    if (art && place) restorePlace(pageRef.current, place);
+  }, [art]);
 
   const onKey = (e: KeyboardEvent) => pageKeys(e, pageRef.current, backRef.current, onClose);
 

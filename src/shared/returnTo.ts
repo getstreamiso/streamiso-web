@@ -1,9 +1,12 @@
 // Where the player goes back to: the page a disc was opened from (a disc's page, a tab, a search), kept for this
 // browser tab. The plain address (the tab chosen last) when there is none.
+import { keepPlace } from "./place";
+
 const RETURN = "streamisoReturn";
 
-/** Keeps the address shown now as the one to come back to from the player. */
-export function returnHere(): void {
+/** Keeps the address shown now as the one to come back to from the player, and the place in it (open: the season open). */
+export function returnHere(open?: string | null): void {
+  keepPlace(open);
   try {
     sessionStorage.setItem(RETURN, window.location.pathname + window.location.search);
   } catch {
