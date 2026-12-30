@@ -24,7 +24,7 @@ export interface Group {
   can_control: boolean;
   /** The caller decides who controls the session (whoever opened it). */
   can_set_control: boolean;
-  /** The caller turns watching together on and off (the opener, an administrator). */
+  /** The caller turns watching together on and off (the opener). */
   can_switch: boolean;
   messages: GroupMessage[];
   last: number;
@@ -54,7 +54,7 @@ export function people(g: Group): GroupUser[] {
   return out;
 }
 
-/** Whether a user controls the session (the administrators too, which the group does not say). */
+/** Whether a user controls the session (the administrators are viewers like the others). */
 export function controls(g: Group, id: number): boolean {
   if (g.control.everyone) return true;
   if (g.opened_by && g.opened_by.user.id === id) return true;

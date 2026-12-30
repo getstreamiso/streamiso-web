@@ -414,7 +414,7 @@ export class PlayerController {
     }, () => this.showToast(t("toast.connectionLost")));
   }
 
-  /** Turns watching together on or off (the opener, an administrator). */
+  /** Turns watching together on or off (the opener). */
   setTogether(on: boolean): void {
     call<Group & { error?: string; code?: string }>(SESSION + "/together", { on }, "PUT").then((r) => {
       if (!r.ok) {

@@ -1,5 +1,6 @@
 // Who is watching now: the discs open in the player's sessions, with who watches them (or who opened them), above
-// the library's tab. Only discs this user's libraries hold show; a click joins the session when watching together is
+// the library's tab. The server lists the sessions this user opened, and the others' while watching together is on in
+// them. Only discs this user's libraries hold show; a click joins the session when watching together is
 // on in it, else opens the disc's page. The buttons beside each open the session's phone remote and, for who may, stop
 // the disc.
 import { useEffect, useState } from "preact/hooks";

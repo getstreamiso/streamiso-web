@@ -96,7 +96,7 @@ export function Dashboard() {
       if (gone) return;
       const [i, s, k, a, w] = await Promise.allSettled([
         api<DashboardInfo>("/api/dashboard"),
-        api<{ sessions: Session[] }>("/api/sessions"),
+        api<{ sessions: Session[] }>("/api/sessions?all=1"), // everyone's, not only the ones the library shows
         api<{ tasks: Task[] }>("/api/tasks"),
         api<{ lines: ActivityLine[] }>("/api/activity?limit=8"),
         api<{ stats: Stats }>("/api/stats?days=7&tz=" + new Date().getTimezoneOffset()),
