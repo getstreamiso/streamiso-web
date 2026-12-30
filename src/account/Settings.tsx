@@ -37,6 +37,7 @@ export interface SettingsValues {
   dvd_subtitle_language: string;
   server_name: string;
   allowed_hosts: string[];
+  public_url: string;
   player_url: string;
   jellyfin_url: string;
   jellyfin_login: boolean;
@@ -476,6 +477,10 @@ export function Settings({ section, onSection }: { section: SettingsSection; onS
       <Field id="allowed_hosts" help={t("set.hostsHelp")}>
         <textarea id="set-allowed_hosts" rows={3} spellcheck={false} placeholder="streamiso.example.com" value={hosts}
           onInput={(e) => setHosts(text(e))} />
+      </Field>
+      <Field id="public_url" help={t("set.publicUrlHelp")}>
+        <input id="set-public_url" type="url" spellcheck={false} placeholder="https://streamiso.example.com" value={values.public_url}
+          onInput={(e) => set({ public_url: text(e).trim() })} />
       </Field>
       <Field id="player_url" help={t("set.playerUrlHelp")}>
         <input id="set-player_url" type="url" spellcheck={false} placeholder="https://player.example.com" value={values.player_url}

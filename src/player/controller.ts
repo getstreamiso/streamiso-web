@@ -157,6 +157,7 @@ export class PlayerController {
   private soundAllowed: boolean | null = null; // the stream page plays with sound (null: it has not said yet)
   private startWaited = false;
   private infoLoaded = false; // the session's info came (it says whether there is a position to jump to)
+  private publicUrl = ""; // the address to share, from the settings
   private resumeBusy = false;
   private resumedCd = false;
   private bdOpened = false; // the Blu-ray opening cover was shown once already
@@ -230,6 +231,7 @@ export class PlayerController {
       const d = r.body.player ?? ({} as PlayerInfo);
       this.resumePending = !!d.resume;
       this.infoLoaded = true;
+      this.publicUrl = d.public_url || "";
       const change: Partial<State> = { resumeAt: d.resume_at || 0, frameSrc: d.url, bluray: d.format === "bluray" };
       if (d.kind === "cd") {
         Object.assign(change, { kind: "cd", tracks: d.tracks || [], artist: d.artist || "", cover: d.cover || "" });
@@ -365,7 +367,7 @@ export class PlayerController {
   }
 
   inviteLink(): string {
-    return inviteLink(window.location.origin, SESSION_ID);
+    return inviteLink(this.publicUrl || window.location.origin, SESSION_ID);
   }
 
   copyInvite(): void {
