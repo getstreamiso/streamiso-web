@@ -81,7 +81,7 @@ export class RemoteController {
     this.poll();
     this.pollGroup();
     setInterval(() => this.poll(), 1000);
-    setInterval(() => this.pollGroup(), 3000);
+    setInterval(() => this.pollGroup(), 1000);
     document.addEventListener("visibilitychange", () => {
       this.poll();
       this.pollGroup();

@@ -24,7 +24,7 @@ import type { SplashDisc } from "../shared/DiscSplash";
 import { takeSplash } from "../shared/DiscSplash";
 import type { PlayerInfo, PlayerStatus, Track, TrackChoice } from "../shared/types";
 import type { Group, GroupMessage } from "./together";
-import { inviteLink, mergeMessages } from "./together";
+import { inviteLink, mergeMessages, ownVolume } from "./together";
 
 export interface State {
   title: string;
@@ -40,7 +40,7 @@ export interface State {
   tracks: Track[];
   frameSrc: string;
   status: PlayerStatus | null;
-  volume: number; // last known volume (0-100)
+  volume: number; // the volume shown (0-100): this device's own, or the session's (see ownVolume)
   dragging: boolean;
   dragPct: number;
   /** Keeps the bar steady right after a seek. */
@@ -63,12 +63,15 @@ export interface State {
   /** CDs: the sound is blocked until the viewer clicks the stream page's play button. */
   unlock: boolean;
   /** The floating menu pad: the viewer's choice (null: none yet), and where it was dragged to (null: its corner). */
-  navPadPref: boolean | null;
+  /** The menu pad shows: every disc opens with it, and the viewer may hide it until the next one. */
+  navPad: boolean;
   navPadPos: NavPadPos | null;
   /** Watching together: the session's group (null until it came), its messages, and the panel. */
   group: Group | null;
   messages: GroupMessage[];
   groupOpen: boolean;
+  /** The viewer opened the panel (it did not open by itself): the message field takes the keyboard. */
+  groupAsked: boolean;
   /** Messages that came while the panel was closed. */
   unread: number;
   /** Reactions floating up the picture, and the newest messages shown briefly while the panel is closed. */
@@ -139,9 +142,9 @@ export class PlayerController {
     title: "", splash: null, splashStill: false, kind: "dvd", bluray: false, artist: "", cover: "", tracks: [], frameSrc: "", status: null, volume: 100,
     dragging: false, dragPct: 0, hold: null, uiOpen: true, pop: null, needStart: false, started: false, bdOpening: false, resumeAt: 0,
     loadingDone: false, toast: "", toastShown: false, fsSupported: false, fullscreen: false, unlock: false,
-    navPadPref: readStored("streamisoNavPad") === "on" ? true : readStored("streamisoNavPad") === "off" ? false : null,
+    navPad: true,
     navPadPos: storedPadPos(),
-    group: null, messages: [], groupOpen: false, unread: 0, floats: [], notes: [],
+    group: null, messages: [], groupOpen: false, groupAsked: false, unread: 0, floats: [], notes: [],
   };
 
   private listeners: (() => void)[] = [];
@@ -167,6 +170,9 @@ export class PlayerController {
   private joined = !openedHere();
   private groupPolling = false;
   private floatKey = 0;
+  private ownVol = false; // the volume is this device's own (see ownVolume)
+  private volPicked = false; // the group came, so whose volume it is has been known since
+  private groupShown = false; // the panel opened by itself since watching together is on
   private toldControl: boolean | null = null; // what the stream page was last told (see tellControl)
 
   subscribe(fn: () => void): () => void {
@@ -252,7 +258,7 @@ export class PlayerController {
     this.poll();
     setInterval(() => this.poll(), 1000);
     this.pollGroup();
-    setInterval(() => this.pollGroup(), 2000);
+    setInterval(() => this.pollGroup(), 1000); // who controls the session shows on every device at once
   }
 
   // ------------------------------------------------------------------ watching together
@@ -281,7 +287,64 @@ export class PlayerController {
     }
     this.set(change);
     for (const m of fresh) if (m.reaction) this.float(m.reaction);
+    this.groupChanged();
+  }
+
+  /** What follows from the group: who the keys go to, whose volume it is, and the panel. */
+  private groupChanged(): void {
+    if (this.locked()) { // what was open to choose, or being dragged, is out of reach now
+      if (this.s.pop) this.closePop();
+      if (this.s.dragging) this.dragEnd(false);
+    }
     this.tellControl();
+    this.pickVolume();
+    this.openGroupOnce();
+  }
+
+  /**
+   * Watching together, the panel opens by itself, once, for whoever opened the disc and whoever joins. Not before
+   * the disc plays here: on a phone it could cover the start button, or the one that turns a CD's sound on.
+   */
+  private openGroupOnce(): void {
+    if (!this.s.group?.together) {
+      this.groupShown = false;
+      return;
+    }
+    const playing = this.s.kind === "cd" ? this.resumedCd && !this.s.unlock : this.s.started;
+    if (this.groupShown || !playing) return;
+    this.groupShown = true;
+    if (!this.s.groupOpen) this.set({ groupOpen: true, groupAsked: false, unread: 0, notes: [] });
+  }
+
+  /** Changes between the session's volume and this device's own as watching together goes on and off. */
+  private pickVolume(): void {
+    if (!this.s.group) return;
+    const own = ownVolume(this.s.group);
+    if (own === this.ownVol) {
+      this.volPicked = true;
+      return;
+    }
+    this.ownVol = own;
+    if (own) {
+      // turned on while this page plays: as loud as it was; else as this device was left the last time
+      const kept = this.volPicked ? this.s.volume : parseInt(readStored("streamisoVolume") || "", 10);
+      this.set({ volume: kept >= 0 && kept <= 100 ? kept : 100 });
+    } else if (!this.joined) {
+      this.cmd("volume", this.s.volume); // the session goes on as loud as it was here
+    } else {
+      this.set({ volume: this.s.status?.volume || 100 });
+    }
+    this.volPicked = true;
+    this.tellVolume();
+  }
+
+  /** The stream page plays at this device's own volume; the session's is already in the sound it receives. */
+  private tellVolume(): void {
+    try {
+      this.frame?.contentWindow?.postMessage({ streamiso: true, type: "volume", value: this.ownVol ? this.s.volume : 100 }, "*");
+    } catch {
+      /* ignore */
+    }
   }
 
   /** The stream page sends a disc menu's keys straight to the player only for a viewer who controls the session. */
@@ -300,6 +363,7 @@ export class PlayerController {
   frameLoaded(): void {
     this.toldControl = null;
     this.tellControl();
+    this.tellVolume();
     this.refocusVideo();
   }
 
@@ -311,12 +375,9 @@ export class PlayerController {
 
   toggleGroup(): void {
     const open = !this.s.groupOpen;
-    this.set({ groupOpen: open, unread: open ? 0 : this.s.unread, notes: open ? [] : this.s.notes });
-    if (open) clearTimeout(this.hideTimer);
-    else {
-      this.keepUi();
-      this.refocusVideo();
-    }
+    this.set({ groupOpen: open, groupAsked: open, unread: open ? 0 : this.s.unread, notes: open ? [] : this.s.notes });
+    this.keepUi();
+    if (!open) this.refocusVideo();
   }
 
   /** A chat message: true once sent, so the field can be emptied. */
@@ -349,7 +410,7 @@ export class PlayerController {
         return;
       }
       this.set({ group: { ...r.body, messages: [], last: this.s.group ? this.s.group.last : r.body.last } });
-      this.tellControl();
+      this.groupChanged();
     }, () => this.showToast(t("toast.connectionLost")));
   }
 
@@ -362,7 +423,7 @@ export class PlayerController {
       }
       this.set({ group: { ...r.body, messages: [], last: this.s.group ? this.s.group.last : r.body.last } });
       this.showToast(t(on ? "grp.turnedOn" : "grp.turnedOff"));
-      this.tellControl();
+      this.groupChanged();
     }, () => this.showToast(t("toast.connectionLost")));
   }
 
@@ -387,7 +448,7 @@ export class PlayerController {
   private scheduleHide(): void {
     clearTimeout(this.hideTimer);
     const paused = this.s.status && this.s.status.state === "paused";
-    if (!paused && !this.pointerOnUi && !this.s.pop && !this.s.dragging && !this.s.groupOpen) {
+    if (!paused && !this.pointerOnUi && !this.s.pop && !this.s.dragging) {
       this.hideTimer = window.setTimeout(() => this.hideUi(), 5000);
     }
   }
@@ -403,7 +464,7 @@ export class PlayerController {
 
   private hideUi(): void {
     if (this.s.kind === "cd") return; // nothing to look at behind the bar
-    if (this.pointerOnUi || this.s.pop || this.s.dragging || this.s.groupOpen) return;
+    if (this.pointerOnUi || this.s.pop || this.s.dragging) return;
     if (this.s.status && this.s.status.state === "paused") return;
     this.set({ uiOpen: false });
   }
@@ -437,7 +498,21 @@ export class PlayerController {
     this.toastTimer = window.setTimeout(() => this.set({ toastShown: false }), text.length > 40 ? 3500 : 1600);
   }
 
+  /** The viewer does not control the session: the buttons are off (player.css), and so are the keys. */
+  private locked(): boolean {
+    return !!this.s.group && !this.s.group.can_control;
+  }
+
+  /** Whether a command is refused here, saying why. */
+  private refused(): boolean {
+    if (!this.locked()) return false;
+    this.showToast(t("err.not_in_control"));
+    return true;
+  }
+
   cmd(action: string, value?: unknown): Promise<unknown> {
+    // starting a disc opened paused is every page's to do
+    if (action !== "start" && action !== "resume_apply" && this.refused()) return Promise.resolve();
     const body: Record<string, unknown> = { action };
     if (value !== undefined) body.value = value;
     return call<{ error?: string; code?: string; params?: Record<string, string | number> }>(SESSION + "/command", body).then((r) => {
@@ -449,7 +524,7 @@ export class PlayerController {
 
   seekTo(sec: number): void {
     const st = this.s.status;
-    if (!st || !st.length) return;
+    if (!st || !st.length || this.refused()) return;
     const to = Math.max(0, Math.min(st.length - 1, Math.round(sec)));
     this.set({ hold: { time: to, until: Date.now() + 1800 } });
     this.cmd("seek", to);
@@ -467,6 +542,7 @@ export class PlayerController {
       this.startDisc();
       return;
     }
+    if (this.refused()) return;
     const st = this.s.status;
     if (st) this.applyStatus({ ...st, state: st.state === "paused" ? "playing" : "paused" });
     this.cmd("toggle");
@@ -476,6 +552,11 @@ export class PlayerController {
     const vol = Math.max(0, Math.min(100, Math.round(v)));
     this.set({ volume: vol });
     if (!silent) this.showToast(t("toast.volume", { n: vol }));
+    if (this.ownVol) {
+      this.tellVolume();
+      writeStored("streamisoVolume", String(vol));
+      return;
+    }
     clearTimeout(this.volTimer);
     this.volTimer = window.setTimeout(() => this.cmd("volume", this.s.volume), 120);
   }
@@ -501,11 +582,12 @@ export class PlayerController {
 
   // ------------------------------------------------------------------ menu pad
   /**
-   * The floating pad that moves in a disc's menu: the viewer's choice, else shown. A Blu-ray's menus are Java
-   * programs that ignore the mouse and touch; a DVD's take them, but their buttons are small on a phone.
+   * The floating pad that moves in a disc's menu: shown with every disc that opens, until hidden. A
+   * Blu-ray's menus are Java programs that ignore the mouse and touch; a DVD's take them, but their buttons are
+   * small on a phone.
    */
   navPadOn(): boolean {
-    return this.s.navPadPref !== null ? this.s.navPadPref : true;
+    return this.s.navPad;
   }
 
   /** Whether the disc plays without its menus: a Blu-ray opened at a title, which lists none. */
@@ -515,9 +597,7 @@ export class PlayerController {
   }
 
   toggleNavPad(): void {
-    const on = !this.navPadOn();
-    this.set({ navPadPref: on });
-    writeStored("streamisoNavPad", on ? "on" : "off");
+    this.set({ navPad: !this.s.navPad });
     this.refocusVideo();
   }
 
@@ -639,7 +719,7 @@ export class PlayerController {
         else this.showUi();
         this.revealIfReady();
         // The player may report 0 before its audio output exists, so only trust a real value
-        if (st.volume) this.set({ volume: st.volume });
+        if (st.volume && !this.ownVol) this.set({ volume: st.volume });
       }
       this.applyStatus(st);
     }, () => {
@@ -680,6 +760,7 @@ export class PlayerController {
       setTimeout(() => this.set({ bdOpening: false }), 60000);
     }
     this.hideUiNow();
+    this.openGroupOnce();
   }
 
   startDisc(): void {

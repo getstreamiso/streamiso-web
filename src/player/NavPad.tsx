@@ -20,8 +20,11 @@ const LABEL: Record<NavDirection, Key> = { up: "pad.up", down: "pad.down", left:
 function clamp(pos: NavPadPos, el: HTMLElement | null): NavPadPos {
   const w = el ? el.offsetWidth : 180;
   const h = el ? el.offsetHeight : 230;
+  // clear of the watching together panel at the right (on a narrow screen it is at the bottom)
+  const group = document.getElementById("group");
+  const panel = group && group.offsetLeft > 0 ? group.offsetWidth : 0;
   return {
-    x: Math.max(0, Math.min(window.innerWidth - w, pos.x)),
+    x: Math.max(0, Math.min(window.innerWidth - panel - w, pos.x)),
     y: Math.max(0, Math.min(window.innerHeight - h, pos.y)),
   };
 }
