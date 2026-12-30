@@ -834,6 +834,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   "field.dvd_audio_language": "Áudio",
   "field.dvd_subtitle_language": "Legendas",
   "field.server_name": "Nome deste servidor",
+  "field.public_url": "Endereço externo",
+  "set.publicUrlHelp": "O endereço pelo qual outras pessoas abrem o StreamISO, como https://streamiso.exemplo.com ou o endereço do Tailscale do servidor. Os links de convite e de assistir junto usam esse endereço. Vazio: o endereço que você está usando.",
   "field.player_url": "Endereço do player",
   "field.dlna_user": "DLNA",
   "set.dlnaOff": "Desligado",

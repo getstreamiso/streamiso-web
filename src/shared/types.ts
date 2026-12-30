@@ -230,6 +230,8 @@ export interface Track {
 /** What is open: the "player" of GET /api/sessions/<id>. */
 export interface PlayerInfo {
   url: string;
+  /** The address to share, from the settings: the one of a link that invites. */
+  public_url?: string;
   title: string | null;
   id: string | null;
   kind: Kind;

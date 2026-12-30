@@ -135,8 +135,8 @@ export function Invites({ libraries }: { libraries: Library[] }) {
   async function create(e: Event) {
     e.preventDefault();
     try {
-      const res = await api<Invite & { path: string }>("/api/invites", json("POST", { username: username.trim(), name: name.trim(), ...rights }));
-      setMade(window.location.origin + res.path);
+      const res = await api<Invite & { path: string; url?: string }>("/api/invites", json("POST", { username: username.trim(), name: name.trim(), ...rights }));
+      setMade(res.url || window.location.origin + res.path);
       setForm(false);
       setError("");
       load();

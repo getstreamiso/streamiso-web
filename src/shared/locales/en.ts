@@ -833,6 +833,8 @@ export const en = {
   "field.dvd_audio_language": "Audio",
   "field.dvd_subtitle_language": "Subtitles",
   "field.server_name": "This server's name",
+  "field.public_url": "Address to share",
+  "set.publicUrlHelp": "The address others open StreamISO at, such as https://streamiso.example.com or the server's Tailscale address. The links of invitations and of watching together use it. Empty: the address you are using.",
   "field.player_url": "The player's address",
   "field.dlna_user": "DLNA",
   "set.dlnaOff": "Off",
