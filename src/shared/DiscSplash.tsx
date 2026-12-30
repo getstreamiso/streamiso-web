@@ -47,7 +47,8 @@ export function takeSplash(): SplashDisc | null {
   try {
     const d = sessionStorage.getItem(HANDED);
     sessionStorage.removeItem(HANDED);
-    return d ? (JSON.parse(d) as SplashDisc) : null;
+    const disc = d ? (JSON.parse(d) as SplashDisc | null) : null;
+    return disc && disc.cover ? disc : null;
   } catch {
     return null;
   }

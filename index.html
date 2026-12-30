@@ -45,10 +45,11 @@
     <div class="name">Stream<b>ISO</b></div>
   </div>
   <script>
-    // Once a tab: coming back from the player, the library is there at once.
+    // Once a tab: coming back from the player, the library is there at once. (Not "streamisoSplash": that is the disc
+    // the library hands over to the player page, see src/shared/DiscSplash.tsx.)
     try {
-      if (sessionStorage.getItem("streamisoSplash")) document.getElementById("app-splash").remove();
-      else sessionStorage.setItem("streamisoSplash", "1");
+      if (sessionStorage.getItem("streamisoAppSplash")) document.getElementById("app-splash").remove();
+      else sessionStorage.setItem("streamisoAppSplash", "1");
     } catch (e) {}
   </script>
   <div id="app"></div>
