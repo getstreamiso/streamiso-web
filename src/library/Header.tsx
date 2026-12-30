@@ -2,6 +2,7 @@
 // button, whose menu holds the account, the settings, Refresh and the rest.
 import type { Ref } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { Brand } from "../shared/Brand";
 import { t } from "../shared/i18n";
 import type { IconName } from "../shared/icons";
 import { UserAvatar } from "../shared/Avatar";
@@ -18,6 +19,8 @@ interface Props {
   tabs: TabEntry[];
   active: string;
   onTab(key: string): void;
+  /** The logo: the main page. */
+  onHome(): void;
   /** The search box shows while open, or while it holds a text. */
   searchOpen: boolean;
   filter: string;
@@ -44,7 +47,11 @@ export function Header(p: Props) {
   }, []);
   return (
     <header class="topbar" ref={bar}>
-      <h1 class="brand"><img src="/static/logo.svg" alt="StreamISO" class="logo" /></h1>
+      <Brand onHome={() => {
+        p.onFilter("");
+        p.onSearch(false);
+        p.onHome();
+      }} />
       <nav class="tabs" role="tablist" aria-label={t("tabs.label")}>
         {p.tabs.map((tab) => (
           <button

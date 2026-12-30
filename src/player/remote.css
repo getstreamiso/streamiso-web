@@ -62,6 +62,5 @@ html.remote body { -webkit-user-select: none; user-select: none; }
 #remote .rm-cd .n, #remote .rm-cd .d { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 #remote .rm-cd .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-#remote .rm-stop { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem; margin-top: .5rem; color: #ff8a80 !important; }
 #remote .rm-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); max-width: 90%; padding: .7rem 1.1rem; border-radius: 10px; background: rgba(0, 0, 0, .85); font-size: 14px; z-index: 10; }
 #remote .rm-toast[hidden] { display: none; }

@@ -1,9 +1,10 @@
 // A bar at the foot of the library while a disc the user opened plays on another device (a TV): a tap opens the
-// phone remote for it. Closing it hides it until another disc plays (for this browser tab).
+// phone remote for it, and the button beside stops it. Closing it hides it until another disc plays (for this browser tab).
 import { useState } from "preact/hooks";
 import { t } from "../shared/i18n";
 import type { Me } from "../shared/session";
 import type { Disc } from "../shared/types";
+import { StopButton } from "../shared/StopButton";
 import { remoteLink } from "../player/phoneRemote";
 import type { SessionView } from "./WatchingNow";
 
@@ -27,7 +28,7 @@ function readClosed(): string {
   }
 }
 
-export function RemoteBar({ sessions, me, discs }: { sessions: SessionView[]; me: Me; discs: Disc[] }) {
+export function RemoteBar({ sessions, me, discs, onStopped }: { sessions: SessionView[]; me: Me; discs: Disc[]; onStopped(): void }) {
   const [closed, setClosed] = useState(readClosed);
   const s = mySession(sessions, me.id, closed);
   if (!s || !s.disc) return null;
@@ -56,6 +57,7 @@ export function RemoteBar({ sessions, me, discs }: { sessions: SessionView[]; me
           {t("rm.title")}
         </span>
       </a>
+      <StopButton compact session={s.id} title={s.disc.title} onDone={onStopped} />
       <button type="button" class="rb-close" aria-label={t("rb.close")} title={t("rb.close")} onClick={close}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z" /></svg>
       </button>

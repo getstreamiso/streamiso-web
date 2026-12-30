@@ -4,6 +4,7 @@ import type { en } from "./en";
 
 export const ptBR: Record<keyof typeof en, string> = {
   // ------------------------------------------------------------------ shared
+  "home": "Página principal",
   "close": "Fechar",
   "cancel": "Cancelar",
   "save": "Salvar",
@@ -87,8 +88,10 @@ export const ptBR: Record<keyof typeof en, string> = {
   "rm.watching": "Assistindo: {names}",
   "rm.lost": "Sem resposta do servidor: tentando de novo…",
   "rm.nothing": "Nada mais está tocando nesta sessão.",
-  "rm.stop": "Parar o disco",
-  "rm.stopConfirm": "Parar o disco para todos que estão assistindo?",
+  "stop.label": "Parar a reprodução",
+  "stop.of": "Parar a reprodução de {title}",
+  "stop.confirm": "Parar a reprodução de “{title}” para todos?",
+  "stop.failed": "Não foi possível parar a reprodução",
   "rm.failed": "O comando não foi aceito",
   "pls.tab": "Playlists",
   "pls.add": "Adicionar à playlist",
