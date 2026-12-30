@@ -2,7 +2,8 @@
 // runtime, age rating and rating, the buttons (play or continue, start over, trailer, watched, favorite, edit), the
 // tagline, synopsis and genres, a CD's tracks or a DVD's titles, its cast and crew along a row, and the file. It opens over the library from a card,
 // and Back (the browser's, the remote's) or Escape closes it.
-import { useEffect, useRef, useState } from "preact/hooks";
+import { here, placeOf, restorePlace } from "../shared/place";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AlbumAnswer, Disc, DiscDetail, DiscLangs, DVDEpisodes, DVDTitle, PersonRef } from "../shared/types";
 import { api, json } from "../shared/api";
 import { useSave } from "../shared/SaveButton";
@@ -128,6 +129,12 @@ export function DiscPage({ disc: d, collection, byArtist, aliases, actions, onCl
     }, () => { if (live) setTracks([]); });
     return () => { live = false; };
   }, [d.id]);
+
+  // back from the player or from a person's page: where it was, once its rows are there
+  const place = useMemo(() => placeOf(here()), [d.id]);
+  useLayoutEffect(() => {
+    if (tracks && place) restorePlace(pageRef.current, place);
+  }, [tracks]);
 
   // while the chapters' stills are being made, they show as they come
   useEffect(() => {
