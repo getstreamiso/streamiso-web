@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { barKey, mySession } from "./RemoteBar";
+import { mayStop } from "../shared/StopButton";
 import type { SessionView } from "./WatchingNow";
 
 const ana = { user: { id: 1, name: "Ana" } };
@@ -20,5 +21,15 @@ describe("the remote bar", () => {
     const s = session("2", "b", ana);
     expect(mySession([s], 1, barKey(s))).toBeNull();
     expect(mySession([session("2", "c", ana)], 1, barKey(s))?.id).toBe("2");
+  });
+});
+
+describe("stopping a disc from Watching now", () => {
+  it("is for its opener and the administrators, and for anyone when nobody is known to have opened it", () => {
+    const s = session("1", "a", ana);
+    expect(mayStop(s, { id: 1, admin: false })).toBe(true);
+    expect(mayStop(s, { id: 2, admin: false })).toBe(false);
+    expect(mayStop(s, { id: 2, admin: true })).toBe(true);
+    expect(mayStop(session("1", "a", null), { id: 2, admin: false })).toBe(true);
   });
 });

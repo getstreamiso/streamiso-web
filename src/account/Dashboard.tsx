@@ -8,6 +8,7 @@ import { lineText, type ActivityLine } from "./Activity";
 import type { Stats } from "./Stats";
 import { detailsText, type Task } from "./Tasks";
 import { whenShown } from "../shared/shown";
+import { StopButton } from "../shared/StopButton";
 
 interface Space { free: number; total: number }
 export interface DashboardInfo {
@@ -85,6 +86,9 @@ export function Dashboard() {
   const [week, setWeek] = useState<Stats | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const [asked, setAsked] = useState(0);
+  const reload = () => setAsked((n) => n + 1);
+
   useEffect(() => {
     let gone = false, timer = 0;
     const load = async () => {
@@ -107,7 +111,7 @@ export function Dashboard() {
     };
     load();
     return () => { gone = true; clearTimeout(timer); };
-  }, []);
+  }, [asked]);
 
   if (!info) return <section class="panel"><h3>{t("dash.title")}</h3><p class={failed ? "error" : "muted"}>{failed ? t("set.loadFailed") : t("loading")}</p></section>;
 
@@ -152,8 +156,9 @@ export function Dashboard() {
           {sessions.length === 0 ? <p class="muted small">{t("dash.nobody")}</p> : (
             <ul class="dash-list">
               {sessions.map((s) => (
-                <li key={s.id}><strong>{s.disc!.title}</strong>
-                  <span class="muted small"> · {s.viewers.map((v) => v.user.name).join(", ") || t("dash.noViewers")}</span></li>
+                <li key={s.id} class="dash-playing"><span><strong>{s.disc!.title}</strong>
+                  <span class="muted small"> · {s.viewers.map((v) => v.user.name).join(", ") || t("dash.noViewers")}</span></span>
+                  <StopButton compact session={s.id} title={s.disc!.title} onDone={reload} /></li>
               ))}
             </ul>
           )}

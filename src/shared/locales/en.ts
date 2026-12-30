@@ -2,6 +2,7 @@
 // {name} is a value put in; a key ending in ".one" / ".other" is a count (see i18n.ts).
 export const en = {
   // ------------------------------------------------------------------ shared
+  "home": "Main page",
   "close": "Close",
   "cancel": "Cancel",
   "save": "Save",
@@ -86,8 +87,10 @@ export const en = {
   "rm.watching": "Watching: {names}",
   "rm.lost": "No answer from the server: trying again…",
   "rm.nothing": "Nothing is playing in this session any more.",
-  "rm.stop": "Stop the disc",
-  "rm.stopConfirm": "Stop the disc for everyone watching it?",
+  "stop.label": "Stop playback",
+  "stop.of": "Stop playing {title}",
+  "stop.confirm": "Stop playing “{title}” for everyone?",
+  "stop.failed": "It could not be stopped",
   "rm.failed": "The command did not go through",
   "pls.tab": "Playlists",
   "pls.add": "Add to playlist",

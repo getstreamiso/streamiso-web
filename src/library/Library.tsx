@@ -163,7 +163,7 @@ declare global {
 }
 
 export function Library({ me }: { me: Me }) {
-  const sessions = useSessions();
+  const { sessions, reload: reloadSessions } = useSessions();
   const [data, setData] = useState<Data | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -696,6 +696,7 @@ export function Library({ me }: { me: Me }) {
         tabs={tabs}
         active={activeKey}
         onTab={chooseTab}
+        onHome={() => chooseTab(everything.length ? EVERYTHING : fallback)}
         searchOpen={searchOpen}
         filter={filter}
         filterRef={filterRef}
@@ -758,7 +759,7 @@ export function Library({ me }: { me: Me }) {
             ))}
           </nav>
         )}
-        {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} onOpen={actions.open} />}
+        {data && !searching && !showPlaylists && <WatchingNow sessions={sessions} discs={discs} me={me} onOpen={actions.open} onStopped={reloadSessions} />}
         <div id="grid" ref={gridRef} hidden={showPlaylists}>
           {view.collections.length > 0 && (
             <Shelf title={t("section.collections")} count={view.collections.length} class="collections-row"
@@ -798,7 +799,7 @@ export function Library({ me }: { me: Me }) {
         <p id="empty" class="muted" hidden={!emptyMessage || showPlaylists}>{emptyMessage}</p>
       </main>
 
-      <RemoteBar sessions={sessions} me={me} discs={discs} />
+      <RemoteBar sessions={sessions} me={me} discs={discs} onStopped={reloadSessions} />
 
       {page && <DiscPage disc={page} collection={collectionOf(page)} byArtist={page.kind === "cd" && page.artist ? albumsOf(discs, page.artist, page.id) : []}
         aliases={aliases} actions={actions} onClose={closePage} />}

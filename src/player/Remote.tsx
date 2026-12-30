@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import { fmtTime } from "../shared/format";
 import type { Key } from "../shared/i18n";
 import { t } from "../shared/i18n";
+import { StopButton } from "../shared/StopButton";
 import type { DVDMenuId, TrackChoice } from "../shared/types";
 import type { NavDirection } from "./controller";
 import type { RemoteController } from "./phoneRemote";
@@ -23,7 +24,6 @@ const PATH = {
   ret: "M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z",
   vol: "M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z",
   mute: "M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.4 2.4c.1-.2.1-.4.1-.6zM19 12c0 .9-.2 1.8-.5 2.6l1.5 1.5A9 9 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1c2.9.9 5 3.5 5 6.7zM4.3 3L3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3c-.7.5-1.4.9-2.3 1.2v2.1a9 9 0 0 0 3.7-1.8l2 2L21 19.7l-9-9zM12 4L9.9 6.1 12 8.2z",
-  stop: "M6 6h12v12H6z",
 };
 
 function Icon({ d }: { d: string }) {
@@ -171,6 +171,9 @@ export function Remote({ ctl }: { ctl: RemoteController }) {
             </div>
           )}
 
+          {/* above a CD's tracks: under a long list nobody finds it */}
+          <StopButton session={ctl.session} title={(info && info.title) || ""} disabled={!allowed} onDone={() => ctl.poll()} onError={(text) => ctl.showToast(text)} />
+
           {cd && info && info.tracks && (
             <ol class="rm-cd">
               {info.tracks.map((tr, i) => (
@@ -184,10 +187,6 @@ export function Remote({ ctl }: { ctl: RemoteController }) {
               ))}
             </ol>
           )}
-
-          <button type="button" class="rm-stop" disabled={!allowed} onClick={() => { if (confirm(t("rm.stopConfirm"))) ctl.stop(); }}>
-            <Icon d={PATH.stop} />{t("rm.stop")}
-          </button>
         </>
       )}
 

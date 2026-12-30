@@ -1,5 +1,6 @@
 // The account page: one's profile (name, language), password, logged-in devices and logout; for an
 // administrator, the users, everyone's devices, the API keys and the settings.
+import { Brand } from "../shared/Brand";
 import { useEffect, useState } from "preact/hooks";
 import { api, errorText, json } from "../shared/api";
 import { pickLang, setLang, t } from "../shared/i18n";
@@ -325,7 +326,7 @@ export function Account({ me: first }: { me: Me }) {
   return (
     <>
       <header>
-        <h1 class="brand"><a href="/"><img src="/static/logo.svg" alt="StreamISO" class="logo" /></a></h1>
+        <Brand />
         <div class="spacer" />
         <a class="btn" href="/">{t("acc.library")}</a>
         <button type="button" id="logout" onClick={logout}>{t("acc.logout")}</button>

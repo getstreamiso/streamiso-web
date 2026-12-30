@@ -34,6 +34,8 @@ header {
   background: linear-gradient(var(--bg) 75%, transparent);
 }
 header h1 { margin: 0; line-height: 0; }
+header .brand a { display: block; width: max-content; border-radius: var(--radius); }
+header .brand a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 header .logo { display: block; height: 3.375rem; width: auto; }
 .spacer { flex: 1; }
 .muted { color: var(--muted); }
@@ -91,7 +93,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #remote-bar .rb-close:hover { color: var(--text); }
 @media (max-width: 420px) { #remote-bar .rb-action { padding: 0.6rem; font-size: 0; gap: 0; } }
 .now-entry { display: flex; flex: none; align-items: stretch; gap: 0.25rem; }
-.now-remote { display: flex; align-items: center; justify-content: center; width: 2.75rem; border: 2px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
+.now-remote { display: flex; align-items: center; justify-content: center; width: 2.75rem; padding: 0; border: 2px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
 .now-remote:hover, .now-remote:focus { color: var(--accent); border-color: var(--accent); outline: none; }
 .now-cover { width: 3rem; height: 4.25rem; object-fit: cover; border-radius: calc(var(--radius) / 2); flex: none; background: var(--panel-2); }
 .now-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }

@@ -1,11 +1,14 @@
 // Who is watching now: the discs open in the player's sessions, with who watches them (or who opened them), above
 // the library's tab. Only discs this user's libraries hold show; a click joins the session when watching together is
-// on in it, else opens the disc's page. The button beside each opens the session's phone remote.
+// on in it, else opens the disc's page. The buttons beside each open the session's phone remote and, for who may, stop
+// the disc.
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../shared/api";
 import { returnHere } from "../shared/returnTo";
 import { t } from "../shared/i18n";
 import { remoteLink } from "../player/phoneRemote";
+import type { Me } from "../shared/session";
+import { mayStop, StopButton } from "../shared/StopButton";
 import type { Disc } from "../shared/types";
 
 interface Person { user: { id: number; name: string } }
@@ -33,9 +36,10 @@ function join(s: SessionView): void {
   window.location.href = "/player?session=" + encodeURIComponent(s.id);
 }
 
-/** The player's sessions (GET /api/sessions), asked again every 10 seconds while the page shows. */
-export function useSessions(): SessionView[] {
+/** The player's sessions (GET /api/sessions), asked again every 10 seconds while the page shows, and by reload. */
+export function useSessions(): { sessions: SessionView[]; reload(): void } {
   const [sessions, setSessions] = useState<SessionView[]>([]);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let gone = false;
     const load = () => {
@@ -52,11 +56,13 @@ export function useSessions(): SessionView[] {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, []);
-  return sessions;
+  }, [asked]);
+  return { sessions, reload: () => setAsked((n) => n + 1) };
 }
 
-export function WatchingNow({ sessions, discs, onOpen }: { sessions: SessionView[]; discs: Disc[]; onOpen(d: Disc): void }) {
+export function WatchingNow({ sessions, discs, me, onOpen, onStopped }: {
+  sessions: SessionView[]; discs: Disc[]; me: Me; onOpen(d: Disc): void; onStopped(): void;
+}) {
   const shown = sessions.flatMap((s) => {
     const d = s.disc ? discs.find((x) => x.id === s.disc!.id) : undefined;
     return d && s.disc ? [{ s, d, title: s.disc.title }] : [];
@@ -78,6 +84,7 @@ export function WatchingNow({ sessions, discs, onOpen }: { sessions: SessionView
             <a class="now-remote" href={remoteLink(s.id)} title={t("now.remote", { title })} aria-label={t("now.remote", { title })}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15 1H9a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3zm-3 2.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM10 13h1.5v1.5H10zm2.5 0H14v1.5h-1.5zM10 16h1.5v1.5H10zm2.5 0H14v1.5h-1.5zM10 19h4v1.5h-4z" /></svg>
             </a>
+            {mayStop(s, me) && <StopButton compact session={s.id} title={title} onDone={onStopped} />}
           </div>
         ))}
       </div>

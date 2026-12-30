@@ -190,12 +190,4 @@ export class RemoteController {
   playTrack(i: number): void {
     this.cmd("track", i);
   }
-
-  /** Stops the disc for everyone watching it. */
-  stop(): void {
-    call<{ error?: string; code?: string }>(this.path + "/stop", {}).then((r) => {
-      if (!r.ok) this.showToast(answerText(r.body) || t("rm.failed"));
-      this.poll();
-    }, () => this.showToast(t("rm.failed")));
-  }
 }
